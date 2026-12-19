@@ -1,0 +1,46 @@
+name: DTC Pages
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/pages/**', '.github/workflows/pages.yml', 'Scripts/SarmatDTC/**']
+  schedule:
+    - cron: '3-59/5 * * * *'
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: .github/pages/requirements.txt
+      - run: python -m pip install -r .github/pages/requirements.txt
+      - run: python -m unittest discover .github/pages
+      - uses: actions/cache@v6
+        with:
+          path: tiles
+          key: terrain-v1-${{ hashFiles('.github/pages/build.py') }}
+          restore-keys: terrain-v1-
+      - run: python .github/pages/build.py
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: public
+          retention-days: 1
+      - uses: actions/deploy-pages@v5
+        id: deployment

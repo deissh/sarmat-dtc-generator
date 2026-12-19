@@ -19,3 +19,5 @@
 /Scripts/SarmatDTC/cache/
 # the user's own settings (config.lua holds the shipped defaults)
 /Scripts/SarmatDTC/config.user.lua
+
+/.github/pages/__pycache__/
