@@ -1,3 +1,4 @@
+import { prioritize } from './common.ts';
 import { chain } from '../geometry.ts';
 import { num } from './settings.ts';
 import { type Preset, sectors, threats, type Options } from './common.ts';
@@ -26,11 +27,17 @@ function tomcat(s: Situation, options: Options) {
     const linePoints = lines.reduce((n, l) => n + l.points.length, 0);
     const candidates = [...s.objectives.map((o) => ({ ...o, key: o.code })), ...rings(s, 100, 50, 50).list];
     const visible = candidates.filter((p) => !p.friendly || options.friendlyPoints !== false);
-    const chosen = ranked(visible, (p) => s.depth(p) * (p.friendly ? 3 : 1)).slice(0, 50 - linePoints);
+    const marks = options.marks ?? [];
+    const chosen = ranked(visible, (p) => s.depth(p) * (p.friendly ? 3 : 1)).slice(
+        0,
+        50 - linePoints - marks.length,
+    );
     const additional_points = chosen.map((p) => ({ ...point(p), name: upper(p.key, 8) }));
+    additional_points.unshift(...marks.map((p) => ({ ...point(p), name: p.name })));
     const enemy = chosen.filter((p) => !p.friendly).length;
     const NAV = [{ name: 'SARMAT', waypoints: [], lines, additional_points, route_as_line: false }];
     return {
+        preview: additional_points.map((p) => ({ x: p.x, z: p.y, label: p.name })),
         data: { cartridge_name: 'SARMAT', NAV },
         summary: {
             points: additional_points.length,
@@ -45,7 +52,7 @@ function tomcat(s: Situation, options: Options) {
         stats: {
             lines: lines.length,
             linePoints,
-            points: chosen.length,
+            points: additional_points.length,
             enemy,
             bullseye: 0,
         },
@@ -54,14 +61,13 @@ function tomcat(s: Situation, options: Options) {
 
 export const f14: Preset = {
     firstWaypoint: 51,
-    waypointSource(map) {
+    waypointSource(map, _settings, marks) {
         const bases = [...map.objectives.filter((p) => p.kind === 'Airfield'), ...map.farps];
-        return ranked(
+        const points = ranked(
             bases.filter((p) => p.friendly),
             map.depth,
-        )
-            .slice(0, 49)
-            .map((p) => ({ ...p, name: p.label }));
+        ).map((p) => ({ ...p, name: p.label }));
+        return prioritize(marks, points, 49);
     },
     app: 'F14BU',
     settings: {

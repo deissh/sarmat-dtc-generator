@@ -4,7 +4,15 @@ import type { Situation } from '../map.ts';
 
 type Layer =
     'objectives' | 'threats' | 'sectors' | 'tanker' | 'awacs' | 'friendlyGPS' | 'friendlyPoints' | 'units';
+export type MapPoint = Point & { name: string };
+export type PreviewPoint = Point & { label: string };
+// Manual marks take the first slots, with the original relative order of automatic points preserved.
+export function prioritize<T>(manual: T[], automatic: T[], limit: number) {
+    if (manual.length > limit) throw new RangeError('MAP_POINT_LIMIT');
+    return [...manual, ...automatic].slice(0, limit);
+}
 export type Options = Partial<Record<Layer, boolean>> & {
+    marks?: MapPoint[];
     advanced?: boolean;
     waypoints?: boolean;
     settings?: Values;
@@ -18,7 +26,7 @@ export interface Preset {
     app: string;
     json?: boolean;
     firstWaypoint?: number;
-    waypointSource?: (s: Situation, settings: Values) => (Point & { name: string })[];
+    waypointSource?: (s: Situation, settings: Values, marks: MapPoint[]) => (Point & { name: string })[];
     settings: Sections;
     description?: string;
     omit?: Layer[];
@@ -29,6 +37,7 @@ export interface Preset {
         spawn?: Point,
     ) => {
         data: object;
+        preview?: PreviewPoint[];
         route?: (Point & { name: string })[];
         // Standalone points exclude line vertices, which may be shared between lines.
         summary: { points: number; lines: number; details: Record<string, number> };

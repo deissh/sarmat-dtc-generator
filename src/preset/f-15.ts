@@ -1,3 +1,4 @@
+import { prioritize } from './common.ts';
 import { type Situation } from '../map.ts';
 import { type Point, simplify, close } from '../geometry.ts';
 import { type Preset, type Options } from './common.ts';
@@ -137,9 +138,15 @@ function eagle(s: Situation, o: Options) {
     };
     const routes: Record<string, object> = {},
         counts: Record<string, number> = {};
+    const preview = [];
     for (const id of ['A', 'B', 'C']) {
         const key = 'ROUTE_' + id;
-        const selected = places(s, c, key).slice(0, Math.min(+c.MAX_WP, +c[key + '_LIMIT']));
+        const selected = prioritize(
+            id === 'A' ? (o.marks ?? []) : [],
+            places(s, c, key),
+            Math.min(+c.MAX_WP, +c[key + '_LIMIT']),
+        );
+        preview.push(...selected.map((p, i) => ({ x: p.x, z: p.z, label: id + (i + 1) })));
         const Waypoints = selected.map((p, i) => ({ ...waypoint(s, p, i + 1), Target: c[key + '_TARGET'] }));
         counts[id] = Waypoints.length;
         Upload['Route' + id] = !!Waypoints.length;
@@ -200,6 +207,7 @@ function eagle(s: Situation, o: Options) {
             ...(Upload.Misc && { Misc }),
             drawings,
         },
+        preview,
         stats: counts,
         summary: {
             points: counts.A + counts.B + counts.C,

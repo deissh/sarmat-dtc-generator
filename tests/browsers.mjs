@@ -62,7 +62,10 @@ for (const engine of [chromium, firefox]) {
         const tabs = page.getByRole('tab');
         assert.equal(await tabs.count(), 5);
         assert.equal(await tabs.locator('img').count(), 0);
-        assert.match(await page.locator('header.title-bar').first().evaluate((el) => getComputedStyle(el).backgroundImage), /linear-gradient/);
+        assert.equal(
+            await page.locator('body').evaluate((el) => getComputedStyle(el).backgroundColor),
+            'rgb(7, 12, 13)',
+        );
         assert.deepEqual(violations, []);
         await tabs.first().press('ArrowLeft');
         assert.equal(await page.getByRole('tab', { selected: true }).innerText(), 'F-15E Strike Eagle');
@@ -152,6 +155,28 @@ for (const engine of [chromium, firefox]) {
 
         // Use the actual injected function against both map paths.
         const script = await page.evaluate(() => readMap.toString());
+        const overlay = await page.evaluate(() => previewMap.toString());
+        await page.evaluate(async () => {
+            Object.assign(window.fixture, {
+                marks: [
+                    { name: 'MAP', x: 18592, z: 25176 },
+                    { name: 'RLA', x: 201, z: 302 },
+                    { name: 'RLB', x: 804, z: 321 },
+                ],
+                aircraft: 'F-14B',
+                weather: { temp: 16, vis: 35000 },
+                previewAvailable: true,
+            });
+            await refresh();
+        });
+        await page.check('#marks input[value="0"]');
+        await page.waitForSelector('#download:enabled');
+        assert.equal((await downloadData()).MPD.DEST[0].text, 'MAP');
+        assert.match(await page.innerText('#weather'), /35 км/);
+        assert(!(await page.evaluate(() => localStorage.export.includes('18592'))));
+        await page.click('#pilot');
+        assert.equal(await page.getByRole('tab', { selected: true }).getAttribute('value'), 'F-14BU');
+        await page.click('[role=tab][value="F-16C_50"]');
         // Exercise the extended profiles from the shipped popup.
         await page.evaluate(
             (data) => {
@@ -257,6 +282,7 @@ for (const engine of [chromium, firefox]) {
         ]) {
             await page.goto('https://baikalprimestudio.com' + prefix + '/map.html');
             await page.evaluate('window.readMap = ' + script);
+            await page.evaluate('window.previewMap = ' + overlay);
             await page.evaluate(
                 ({ prefix, theatre }) => {
                     window.fetch = async (path) =>
@@ -284,6 +310,68 @@ for (const engine of [chromium, firefox]) {
             }, prefix);
             assert.equal(result.groups.length, 2);
             assert.equal(result.side, 'blue');
+            // Simulate the top-level bindings used on both SARMAT pages.
+            await page.addScriptTag({
+                content: `
+                let MYSIDE='blue',ME='testpilot',PICK={x:101,z:202};
+                const ORDER=['front'],ON={front:true},GRP={front:{}};
+                const ll2dcs=(lat,lon)=>({x:lat*10,z:lon*10});
+                const dcs2ll=(x,z)=>[x/10,z/10];
+                const put=(key,shapes)=>{GRP[key]=shapes};
+                const sync=()=>{};
+                window.__SARMAT_RL={a:{lat:34,lon:35},b:{lat:35,lon:36}};
+                document.body.innerHTML='<div id="mapwrap"></div>';
+            `,
+            });
+            const picked = await page.evaluate(async (theatre) => {
+                window.fetch = async () =>
+                    Response.json({
+                        theatre,
+                        front: [{}, {}],
+                        objectives: [],
+                        syncedAt: Date.now() / 1000,
+                        live: { players: [{ name: 'testpilot', side: 'blue', what: 'F-14B' }] },
+                        weather: { temp: 11 },
+                    });
+                return readMap();
+            }, theatre);
+            assert.equal(picked.aircraft, 'F-14B');
+            assert(!JSON.stringify(picked).includes('testpilot'));
+            assert.equal(picked.previewAvailable, true);
+            assert.deepEqual(
+                picked.marks.map((p) => p.name),
+                ['MAP', 'RLA', 'RLB'],
+            );
+            assert.equal(picked.marks[2].z, 360);
+            await page.evaluate(
+                ({ theatre, marks }) => {
+                    const points = marks.map((p) => ({ ...p, label: p.name }));
+                    for (let i = 0; i < 2; i++)
+                        if (!previewMap('blue', theatre, points, 'F-14B')) throw Error('overlay');
+                },
+                { theatre, marks: picked.marks },
+            );
+            assert.equal(await page.evaluate(() => GRP.sarmatDtcPreview.dots.length), 3);
+            assert.equal(await page.evaluate(() => ORDER.length), 2);
+            await page.click('#sarmat-dtc-remove');
+            assert.deepEqual(await page.evaluate(() => ORDER), ['front']);
+            assert.equal(await page.evaluate(() => Object.keys(GRP).length), 1);
+            const stale = await page.evaluate(async (theatre) => {
+                window.PilotSession.request = async () =>
+                    Response.json({
+                        ok: true,
+                        side: 'blue',
+                        unitsAt: Date.now() / 1000 - 10801,
+                        units: [{ side: 'blue', cat: 'ground', x: 1, z: 2 }],
+                    });
+                PICK = null;
+                window.__SARMAT_RL = null;
+                MYSIDE = 'red';
+                return readMap();
+            }, theatre);
+            assert(!stale.previewAvailable);
+            assert.equal(stale.groups.length, 0);
+            assert.equal(stale.marks.length, 0);
         }
         console.log(engine.name(), browser.version(), 'passed');
     } finally {

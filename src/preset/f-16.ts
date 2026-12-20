@@ -1,3 +1,4 @@
+import { prioritize } from './common.ts';
 import { selection, defence, bases, flag, num, type Values } from './settings.ts';
 import { places, enemyRings } from './routes.ts';
 import { avionics, viperCmds, colors } from './avionics.ts';
@@ -52,18 +53,16 @@ function classicDest(s: Situation) {
         if (o.friendly && s.groups.some((g) => !g.friendly && distance(g, o) <= 10000))
             add(o, o.code, 'OWN ' + o.label);
     }
-    return [...destinations].map(([p, label], i) => ({
+    return [...destinations].map(([p, label]) => ({
         ...xy(p),
         ...label,
         alt: s.height(p),
-        id: 'DEST' + (82 + i),
-        number: i + 1,
     }));
 }
 function selectedDest(s: Situation, c: Values, options: Options) {
     if (options.objectives === false) return [];
     let list = places(s, c, 'DEST');
-    const limit = +c.DEST_LIMIT;
+    const limit = Math.max(0, +c.DEST_LIMIT - (options.marks?.length ?? 0));
     if (c.DEST_BALANCE && c.DEST_SIDE === 'ALL') {
         const enemy = list.filter((p) => !p.friendly),
             own = list.filter((p) => p.friendly);
@@ -71,16 +70,12 @@ function selectedDest(s: Situation, c: Values, options: Options) {
         const selected = new Set([...own.slice(0, n), ...enemy.slice(0, limit - n)]);
         list = list.filter((p) => selected.has(p));
     }
-    return list
-        .slice(0, limit)
-        .map((p, i) => ({
-            ...xy(p),
-            alt: s.height(p),
-            number: i + 1,
-            id: 'DEST' + (81 + i),
-            text: 'D' + (81 + i),
-            note: ((p.friendly ? s.side === 'blue' : s.side === 'red') ? 'BLU: ' : 'RED: ') + p.name,
-        }));
+    return list.slice(0, limit).map((p, i) => ({
+        ...xy(p),
+        alt: s.height(p),
+        text: 'D' + (81 + i + (options.marks?.length ?? 0)),
+        note: ((p.friendly ? s.side === 'blue' : s.side === 'red') ? 'BLU: ' : 'RED: ') + p.name,
+    }));
 }
 function viper(s: Situation, options: Options) {
     const c = options.settings!,
@@ -117,7 +112,18 @@ function viper(s: Situation, options: Options) {
         ...tanker.map((p) => geo(p, 8, 'TANKER PATROL')),
     ].map((p, i) => ({ ...p, id: 'GEO_LINES' + (31 + i), number: i + 1 }));
 
-    const dest = advanced ? selectedDest(s, c, options) : classicDest(s);
+    const auto = advanced ? selectedDest(s, c, options) : classicDest(s);
+    const manual = (options.marks ?? []).map((p) => ({
+        ...xy(p),
+        alt: s.height(p),
+        text: p.name,
+        note: p.name,
+    }));
+    const dest = prioritize(manual, auto, advanced ? +c.DEST_LIMIT : 19).map((p, i) => ({
+        ...p,
+        number: i + 1,
+        id: 'DEST' + ((advanced ? 81 : 82) + i),
+    }));
     const { list, threats, ownThreats } = advanced ? enemyRings(s, c) : rings(s, 15, 5);
     const ids: Record<string, number> = catalog.viperIds;
     const points = list.map((t, i) => ({
@@ -150,6 +156,7 @@ function viper(s: Situation, options: Options) {
     };
     return {
         data: { MPD, COLR: c.colors ? colors(c) : COLR, ELINT: elint },
+        preview: dest.map((p) => ({ x: p.x, z: p.y, label: p.id })),
         route: dest.map((p) => ({ x: p.x, z: p.y, name: p.note.replace(/^[A-Z]+:\s*/, '') })),
         summary: {
             points: dest.length + points.length,

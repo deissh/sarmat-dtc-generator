@@ -106,6 +106,7 @@ $('options').onchange = (event) => {
 };
 $('reset').onclick = () => {
     delete preferences[preferences.type];
+    for (const input of $('marks').querySelectorAll('input')) input.checked = false;
     if (DTC.presets[preferences.type].base) $('base').value = '';
     savePreferences();
     showOptions();
@@ -137,6 +138,7 @@ function clear() {
     $('extra').textContent = 'Скачать JSON';
     $('filename').textContent = $('notice').textContent = '';
     $('stats').replaceChildren();
+    $('preview').disabled = true;
 }
 function expired() {
     return !snapshot || Date.now() / 1000 - snapshot.status.syncedAt > 10800;
@@ -150,9 +152,15 @@ async function render() {
     if (expired()) return message('Данные старше трёх часов. Обновите снимок.', true);
     const spawn = base ? snapshot.status.objectives[$('base').value] : undefined;
     try {
-        const result = await generate(snapshot, type, spawn, preferences[type]);
+        const marks = Array.from(
+            $('marks').querySelectorAll(':checked'),
+            (input) => snapshot.marks[+input.value],
+        );
+        const result = await generate(snapshot, type, spawn, { ...preferences[type], marks });
         if (id !== revision) return;
         cartridge = result;
+        $('preview').disabled = !result.preview?.length;
+        $('preview').textContent = 'Показать на карте';
         $('filename').textContent = result.file;
         showSummary(result.summary);
         $('extra').disabled = !result.extra;
@@ -166,14 +174,82 @@ async function render() {
                 ' · ' +
                 (count
                     ? 'Наземных групп на карте — ' + count
-                    : 'Нет групп. Доступны фронт и точки объектов.'),
+                    : snapshot.stale
+                      ? 'Группы устарели. Только фронт и объекты.'
+                      : 'Нет групп. Доступны фронт и точки объектов.'),
         );
         $('download').disabled = false;
     } catch (error) {
-        if (id === revision) message('Не удалось собрать DTC. Обновите данные карты.', true);
-        console.error(error.message);
+        if (id === revision)
+            message(
+                error.message === 'MAP_POINT_LIMIT'
+                    ? 'Увеличьте лимит точек в параметрах или снимите часть меток карты.'
+                    : 'Не удалось собрать DTC. Обновите данные карты.',
+                true,
+            );
     }
 }
+
+function showContext(result) {
+    const aircraft = {
+        'F-16C': 'F-16C_50',
+        'F-16C bl.50': 'F-16C_50',
+        'F/A-18C': 'FA-18C_hornet',
+        'FA-18C': 'FA-18C_hornet',
+        'F-14B': 'F-14BU',
+        'F-15E': 'F-15ESE',
+        'AH-64D': 'AH-64D_BLK_II',
+    };
+    const type = Object.hasOwn(aircraft, result.aircraft) ? aircraft[result.aircraft] : result.aircraft;
+    if (Object.hasOwn(DTC.presets, type)) {
+        $('pilot').hidden = false;
+        $('pilot').textContent = 'Мой ЛА · ' + DTC.presets[type].name;
+        $('pilot').onclick = () => $('tab-' + type).click();
+    }
+    const { temp, vis, wind } = result.weather ?? {};
+    $('weather').textContent = [
+        Number.isFinite(temp) && temp + ' °C',
+        Number.isFinite(vis) && 'видимость ' + Math.round(vis / 100) / 10 + ' км',
+        Number.isFinite(wind) && 'ветер ' + Math.round(wind) + ' м/с',
+    ]
+        .filter(Boolean)
+        .join(' · ');
+    $('preview').hidden = !result.previewAvailable;
+    if (result.marks?.length) $('marks').append('В картридж');
+    for (const [i, p] of (result.marks ?? []).entries()) {
+        const label = document.createElement('label');
+        const input = document.createElement('input');
+        input.type = 'checkbox';
+        input.value = i;
+        label.title = 'DCS X / Z · ' + Math.round(p.x) + ' / ' + Math.round(p.z);
+        label.append(input, { MAP: 'Точка карты', RLA: 'Линейка A', RLB: 'Линейка B' }[p.name]);
+        $('marks').append(label);
+    }
+}
+$('marks').onchange = render;
+$('preview').onclick = async () => {
+    if (!cartridge || expired()) return message('Обновите снимок карты.', true);
+    const current = cartridge;
+    try {
+        const target = { tabId: snapshot.tabId };
+        if (snapshot.documentId) target.documentIds = [snapshot.documentId];
+        const [reply] = await extensionAPI.scripting.executeScript({
+            target,
+            world: 'MAIN',
+            func: previewMap,
+            args: [
+                snapshot.side,
+                snapshot.status.theatre,
+                current.preview,
+                DTC.presets[preferences.type].name,
+            ],
+        });
+        if (!reply?.result) throw Error();
+        if (current === cartridge) $('preview').textContent = 'На карте · 5 мин';
+    } catch {
+        if (current === cartridge) message('Слой недоступен. Обновите карту и снимок.', true);
+    }
+};
 
 async function refresh(landing) {
     if ($('refresh').disabled) return;
@@ -184,6 +260,9 @@ async function refresh(landing) {
     $('refresh').disabled = true;
     $('code').textContent = '';
     $('map').textContent = 'Карта SARMAT';
+    $('marks').replaceChildren();
+    $('weather').textContent = '';
+    $('pilot').hidden = $('preview').hidden = true;
     $('spawn').hidden = true;
     $('base').disabled = true;
     updateAvailability();
@@ -194,7 +273,7 @@ async function refresh(landing) {
         if (!/^https:\/\/baikalprimestudio\.com\/(k\/)?map\.html([?#]|$)/.test(tab?.url)) {
             return message('Откройте карту по ссылке выше и нажмите значок расширения на её вкладке.', true);
         }
-        const [{ result }] = await extensionAPI.scripting.executeScript({
+        const [{ result, documentId }] = await extensionAPI.scripting.executeScript({
             target: { tabId: tab.id },
             world: 'MAIN',
             func: readMap,
@@ -205,7 +284,10 @@ async function refresh(landing) {
         $('map').textContent =
             (result.status.theatre === 'Syria' ? 'Сирия' : 'Кавказ') + (blue ? ' · Синие' : ' · Красные');
         $('code').textContent = result.side.toUpperCase();
-        $('code').style.color = blue ? '#000080' : '#900000';
+        $('code').className = result.side;
+        result.tabId = tab.id;
+        result.documentId = documentId;
+        showContext(result);
         result.status.objectives.forEach((o, index) => {
             if (o.owner === result.side && ['Airfield', 'FARP', 'FOB'].includes(o.kind)) {
                 const selected =

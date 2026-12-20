@@ -1,3 +1,4 @@
+import { prioritize } from './common.ts';
 import { places } from './routes.ts';
 import { type Preset, type Options } from './common.ts';
 import { type Point, distance, ranked, simplify, xy } from '../geometry.ts';
@@ -102,15 +103,29 @@ function apache(s: Situation, options: Options, spawn?: Point) {
     for (let i = 0; i < front.length - 1; i += 3) {
         Lines.push({ note: 'FRONT', text: '', type_num: 4, vertices: front.slice(i, i + 4).map(xy) });
     }
+    const pins = (options.marks ?? []).map((p, i) => ({
+        ...xy(p),
+        alt: s.height(p),
+        num: i + 1,
+        id: 6,
+        note: p.name,
+        text: p.name,
+    }));
     const Points = {
+        ...(pins.length ? { WPTHZ: { isEnabled: true, POINTS: pins } } : {}),
         CTRLM: { isEnabled: true, POINTS: controls },
         TGT: { isEnabled: true, POINTS: threats },
     };
     const NAV = { MissionFile: 1, Mission_1: { Points, Lines } };
     return {
+        preview: [...pins, ...controls].map((p) => ({
+            x: p.x,
+            z: p.y,
+            label: p.num < 51 ? p.text : 'C' + p.num,
+        })),
         data: { NAV },
         summary: {
-            points: controls.length + threats.length,
+            points: controls.length + threats.length + pins.length,
             lines: Lines.length,
             details: {
                 'Точки линий': front.length,
@@ -131,7 +146,7 @@ function apache(s: Situation, options: Options, spawn?: Point) {
 }
 
 export const ah64: Preset = {
-    waypointSource: (map, c) => places(map, c, 'WP').slice(0, +c.WP_LIMIT),
+    waypointSource: (map, c, marks) => prioritize(marks, places(map, c, 'WP'), +c.WP_LIMIT),
     app: 'AH64D',
     settings,
     description: 'Две миссии · запад и восток',

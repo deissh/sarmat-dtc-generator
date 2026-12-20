@@ -221,3 +221,81 @@ test('Out-of-range and unknown imported values cannot enter cartridge blocks', (
     assert.throws(() => normalize(presets['FA-18C_hornet'].settings, { 'CMDS.MAN_1.chaffI': 0.3 }));
     assert.equal(normalize(presets['F-15ESE'].settings, { unknown: true }).unknown, undefined);
 });
+
+const marks = [
+    { name: 'MAP', x: 4021, z: -1907 },
+    { name: 'RLA', x: 2911, z: -3012 },
+    { name: 'RLB', x: 1012, z: 9012 },
+];
+test('Explicit map marks go into native and companion files on every aircraft, even without groups', () => {
+    for (const advanced of [false, true]) {
+        for (const type of Object.keys(presets)) {
+            const { data, wp, summary, preview } = run(
+                type,
+                {},
+                { ...small, groups: [] },
+                { advanced, marks, objectives: false },
+            );
+            assert.equal(summary.details['Из них с карты'], 3);
+            for (const { x, z } of marks)
+                assert(
+                    preview.some((p) => p.x === x && p.z === z),
+                    type,
+                );
+            const names = marks.map((p) => p.name);
+            const route = wp?.Waypoints.Waypoints ?? data.RouteA.Waypoints;
+            assert.deepEqual(
+                route.slice(0, 3).map((p) => p.Name),
+                names,
+                type,
+            );
+            if (type === 'F-16C_50')
+                assert.deepEqual(
+                    data.MPD.DEST.slice(0, 3).map((p) => p.text),
+                    names,
+                );
+            if (type === 'FA-18C_hornet')
+                assert.deepEqual(
+                    data.GPS_WYPT.slice(0, 3).map((p) => p.text),
+                    names,
+                );
+            if (type === 'F-14BU')
+                assert.deepEqual(
+                    data.NAV[0].additional_points.slice(0, 3).map((p) => p.name),
+                    names,
+                );
+            if (type === 'AH-64D_BLK_II') {
+                const { Mission_1, Mission_2 } = data.NAV;
+                assert.deepEqual(
+                    [Mission_1, Mission_2]
+                        .filter(Boolean)
+                        .flatMap((m) => m.Points.WPTHZ.POINTS.map((p) => p.text)),
+                    names,
+                );
+            }
+        }
+    }
+});
+test('Manual marks reserve slots without shifting GPS2 or exceeding configured limits', () => {
+    const options = { marks };
+    const { data } = run(
+        'FA-18C_hornet',
+        { GPS1_LIMIT: 3, GPS2_SOURCES: 'AIRFIELDS', GPS2_SIDE: 'ALL', GPS2_LIMIT: 1 },
+        snapshot,
+        options,
+    );
+    assert.deepEqual(
+        data.GPS_WYPT.map((p) => p.wypt_num),
+        [1, 2, 3, 101],
+    );
+    const { data: viper } = run('F-16C_50', { DEST_LIMIT: 4 }, snapshot, options);
+    assert.deepEqual(
+        viper.MPD.DEST.map((p) => p.id),
+        ['DEST81', 'DEST82', 'DEST83', 'DEST84'],
+    );
+    assert.throws(() => run('F-15ESE', { ROUTE_A_LIMIT: 2 }, snapshot, options), /MAP_POINT_LIMIT/);
+    assert.throws(
+        () => run('F-16C_50', {}, snapshot, { marks: [{ x: NaN, z: 1, name: 'MAP' }] }),
+        /Invalid map selection/,
+    );
+});

@@ -1,3 +1,4 @@
+import { prioritize } from './common.ts';
 import { type Point, band, chain, xy, distance, ranked, toLine } from '../geometry.ts';
 import { type Situation, definitions, upper, majority } from '../map.ts';
 import type { Options } from './common.ts';
@@ -101,7 +102,10 @@ function mission(
             inArea(p) &&
             !(spawn && c.AO_DEPTH_M && p.friendly && p.kind !== 'Airfield' && depth(p) > base + 5000),
     );
-    const wpt = ranked(pads, (p) => score(p) + (p.friendly ? 0 : 1e10))
+    const pins = (options.marks ?? [])
+        .filter(belongs)
+        .map((p, i) => point({ ...p, friendly: true, text: p.name, id: 6, note: p.name }, i + 1));
+    const auto = ranked(pads, (p) => score(p) + (p.friendly ? 0 : 1e10))
         .slice(0, +c.WPTHZ_PTS)
         .map((p, i) => {
             const name = upper(p.name)
@@ -171,6 +175,7 @@ function mission(
                     });
             }
     }
+    const wpt = prioritize(pins, auto, +c.WPTHZ_PTS).map((p, i) => ({ ...p, num: i + 1 }));
     const ctrl = [...centers, ...ranked(markers, score)].slice(0, +c.CTRLM).map((p, i) => point(p, i + 51));
     const targets = [
         ...free.filter((g) => g.ad && !g.friendly).map((g) => ({ ...g, name: g.type })),
@@ -217,6 +222,9 @@ export function missions(s: Situation, options: Options, spawn?: Point) {
     const areas = total((m) => m.Areas.length),
         lines = total((m) => m.Lines.length);
     return {
+        preview: all.flatMap((m, i) =>
+            m.Points.WPTHZ.POINTS.map((p) => ({ x: p.x, z: p.y, label: i + 1 + ' W' + p.num })),
+        ),
         data: { NAV: { MissionFile: 1, Mission_1: one, Mission_2: two } },
         stats: { wpt, ctrlm, tgt, areas, lines },
         summary: {

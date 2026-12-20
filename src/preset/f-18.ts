@@ -1,3 +1,4 @@
+import { prioritize } from './common.ts';
 import { type Preset, sectors, threats, type Options } from './common.ts';
 import { type Point, xy, close, ranked, simplify } from '../geometry.ts';
 import { type Situation, rings, upper } from '../map.ts';
@@ -46,14 +47,13 @@ function gpsTable(s: Situation, c: Values, key: string, options: Options) {
     const selected = places(s, c, key, key === 'GPS1' && !!c.GPS1_ACTIVE_ONLY).filter(
         (p) => !p.friendly || options.friendlyGPS !== false,
     );
-    return selected.slice(0, +c[key + '_LIMIT']).map((p, i) => {
-        const n = (key === 'GPS1' ? 1 : 101) + i;
+    return selected.slice(0, +c[key + '_LIMIT']).map((p) => {
         const name = upper(p.name).replaceAll(' ', '').replace(/^FARP/, 'F').replace(/^FOB/, 'B');
         const digits = name.match(/\d+$/)?.[0].slice(-5) ?? '';
         const text = digits
             ? name.replace(/[\d-]+$/, '').slice(0, 5 - digits.length) + digits
             : name.slice(0, 5);
-        return { ...xy(p), alt: s.height(p), id: 'GPS_WYPT' + n, wypt_num: n, text, note: upper(p.name) };
+        return { ...xy(p), alt: s.height(p), text, note: upper(p.name) };
     });
 }
 function hornet(s: Situation, options: Options) {
@@ -155,21 +155,31 @@ function hornet(s: Situation, options: Options) {
         Default_MEZ_THRTS_Level: advanced ? c.DEFAULT_MEZ_LVL : 1,
     };
     const objectives = s.objectives.filter((o) => !o.friendly || options.friendlyGPS !== false);
-    const gps = advanced
-        ? [...gpsTable(s, c, 'GPS1', options), ...gpsTable(s, c, 'GPS2', options)]
+    const auto = advanced
+        ? gpsTable(s, c, 'GPS1', options)
         : ranked(objectives, (o) => s.depth(o) + (o.friendly ? 1e9 : 0))
               .slice(0, 200)
-              .map((o, i) => ({
+              .map((o) => ({
                   ...xy(o),
-                  id: 'GPS_WYPT' + (i + 1),
-                  wypt_num: i + 1,
                   alt: s.height(o),
                   text: o.owner[0].toUpperCase() + ' ' + o.code,
                   note: upper(o.owner + ' ' + o.label),
               }));
+    const manual = (options.marks ?? []).map((p) => ({
+        ...xy(p),
+        alt: s.height(p),
+        text: p.name,
+        note: p.name,
+    }));
+    const first = prioritize(manual, auto, advanced ? +c.GPS1_LIMIT : 200);
+    const second = advanced ? gpsTable(s, c, 'GPS2', options) : [];
+    const numbered = (points: typeof first, start: number) =>
+        points.map((p, i) => ({ ...p, wypt_num: start + i, id: 'GPS_WYPT' + (start + i) }));
+    const gps = [...numbered(first, 1), ...numbered(second, 101)];
     const { alr67, friends } = editor[s.side];
     return {
         data: { SA, GPS_WYPT: gps, ALR67: c.cmds ? { ...alr67, CMDS: hornetCmds(c) } : alr67 },
+        preview: gps.map((p) => ({ x: p.x, z: p.y, label: 'GPS' + p.wypt_num })),
         route: gps.slice(0, 59).map((p) => ({ x: p.x, z: p.y, name: p.note })),
         summary: {
             points: gps.length + mez.length + Number(!!z),
