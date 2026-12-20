@@ -20,31 +20,47 @@ function savePreferences() {
 }
 
 function initPlanes() {
+    const tabs = $('planes');
     for (const [type, preset] of Object.entries(DTC.presets)) {
-        const label = document.createElement('label');
-        const radio = document.createElement('input');
-        radio.type = 'radio';
-        radio.name = 'plane';
-        radio.value = type;
-        radio.checked = type === preferences.type;
-        const model = document.createElement('small');
-        model.textContent = preset.model;
-        label.append(radio, preset.name, model);
-        $('planes').append(label);
+        const tab = document.createElement('button');
+        tab.id = 'tab-' + type;
+        tab.value = type;
+        tab.textContent = preset.name + ' ' + preset.model;
+        tab.setAttribute('role', 'tab');
+        tab.setAttribute('aria-controls', 'module');
+        tab.onclick = () => {
+            if (type === preferences.type) return;
+            preferences.type = type;
+            savePreferences();
+            showOptions();
+            render();
+        };
+        tabs.append(tab);
     }
-    $('planes').onchange = (event) => {
-        preferences.type = event.target.value;
-        savePreferences();
-        showOptions();
-        render();
+    tabs.onkeydown = (event) => {
+        const tab = event.target;
+        const next = {
+            ArrowLeft: tab.previousElementSibling ?? tabs.lastElementChild,
+            ArrowRight: tab.nextElementSibling ?? tabs.firstElementChild,
+            Home: tabs.firstElementChild,
+            End: tabs.lastElementChild,
+        }[event.key];
+        if (!next) return;
+        event.preventDefault();
+        next.focus();
+        next.click();
     };
 }
 
 function showOptions() {
     const type = preferences.type;
     const preset = DTC.presets[type];
-    $('airframe').src = './win95/' + preset.image + '.svg';
-    $('airframe').alt = preset.name;
+    for (const tab of $('planes').children) {
+        const selected = tab.value === type;
+        tab.setAttribute('aria-selected', String(selected));
+        tab.tabIndex = selected ? 0 : -1;
+        if (selected) $('module').setAttribute('aria-labelledby', tab.id);
+    }
     $('spawn').hidden = !preset.base || !snapshot;
     $('options').replaceChildren();
     for (const [key, { label: text }] of Object.entries(preset.options)) {
@@ -89,6 +105,18 @@ function message(text, warning = false) {
     $('status').textContent = text;
     $('status').classList.toggle('warn', warning);
 }
+function showSummary({ points, lines, details }) {
+    for (const [label, count] of Object.entries({ 'Отдельные точки': points, Линии: lines, ...details })) {
+        const row = document.createElement('div');
+        const term = document.createElement('dt');
+        const value = document.createElement('dd');
+        term.textContent = label;
+        value.textContent = count;
+        row.append(term, value);
+        $('stats').append(row);
+    }
+}
+
 function clear() {
     cartridge = null;
     $('download').disabled = true;
@@ -102,7 +130,7 @@ async function render() {
     const id = ++revision;
     clear();
     const type = preferences.type;
-    const { stats, base } = DTC.presets[type];
+    const { base } = DTC.presets[type];
     if (!snapshot) return;
     if (expired()) return message('Данные старше трёх часов. Обновите снимок.', true);
     const spawn = base ? snapshot.status.objectives[$('base').value] : undefined;
@@ -111,13 +139,7 @@ async function render() {
         if (id !== revision) return;
         cartridge = result;
         $('filename').textContent = result.file;
-        for (const [key, label] of Object.entries(stats)) {
-            const item = document.createElement('div');
-            const number = document.createElement('b');
-            number.textContent = result.stats[key] ?? '—';
-            item.append(number, label);
-            $('stats').append(item);
-        }
+        showSummary(result.summary);
         if (result.missing) $('notice').textContent = 'Для точек вне модели рельефа указана высота 0 м.';
         const time = new Date(snapshot.status.syncedAt * 1000).toLocaleTimeString('ru-RU');
         const count = snapshot.groups.length;

@@ -1,36 +1,62 @@
 body { width: 660px; font-size: 15px }
-nav { display: flex; gap: 16px; padding: 8px 14px; border-bottom: 1px solid gray; font-size: 14px }
-main { padding: 14px; box-shadow: inset 0 1px white }
-.source, .picker, .save, #stats, fieldset label, #spawn:not([hidden]), footer { display: flex; align-items: center; justify-content: space-between; gap: 12px }
+nav { display: flex; gap: 16px; padding: 5px 14px; border-bottom: 1px solid gray; font-size: 14px }
+main { padding: 10px 14px; box-shadow: inset 0 1px white }
+.source, .save, fieldset label, footer { display: flex; align-items: center; justify-content: space-between; gap: 12px }
 .source { margin-bottom: 12px }
 #code { margin-left: 6px; font-weight: bold }
 #status { margin-top: 4px; font-size: 14px }
 .warn, #notice { color: #780000 }
-.picker { align-items: stretch; gap: 18px }
-fieldset { margin: 0; width: 238px; border: 2px groove white; padding: 6px 12px 12px }
+#planes { display: flex; align-items: end; padding: 0 2px }
+#planes button {
+    flex: 1;
+    padding: 7px 4px;
+    font-size: 14px;
+    border-radius: 4px 4px 0 0;
+    box-shadow: inset 1px 1px white, inset -1px 0 black, inset -2px 0 gray;
+}
+#planes [aria-selected="true"] {
+    position: relative;
+    padding-top: 11px;
+    font-weight: bold;
+    color: navy;
+}
+#planes [aria-selected="true"]::after {
+    content: '';
+    position: absolute;
+    background: var(--face);
+    inset: 100% 2px -3px 1px;
+}
+#module {
+    display: grid;
+    grid-template-columns: 1.1fr 1fr;
+    gap: 16px;
+    padding: 10px 12px 12px;
+    box-shadow: var(--up);
+}
+.summary { min-width: 0 }
+#stats { background: white; box-shadow: var(--down); padding: 3px; margin: 4px 0 8px }
+#stats:empty::before { content: 'Нет данных'; display: block; padding: 12px; color: #555 }
+#stats div { display: flex; justify-content: space-between; align-items: center; padding: 6px 10px; font-size: 14px }
+#stats div:nth-child(-n+2) { font-weight: bold; background: #e6e9f3; color: navy; font-size: 15px }
+#stats div + div { border-top: 1px solid #ccc }
+#stats dd { margin: 0; font-weight: bold; font-variant-numeric: tabular-nums }
+.summary p { font-size: 13px; text-align: center }
+fieldset { margin: 0; border: 2px groove white; padding: 6px 12px 12px }
 legend { padding: 0 6px }
-fieldset label { cursor: pointer; padding: 6px; justify-content: start }
-#planes label:has(:checked) { color: white; background: navy }
-input { margin: 0; accent-color: black; width: 15px; height: 15px }
-label small { margin-left: auto; font-size: 14px }
-.plot { height: 98px; margin: 0 0 6px }
-.plot img { max-height: 94%; object-fit: contain }
-#spawn:not([hidden]) { display: grid; gap: 4px; margin-top: 6px }
+fieldset label { cursor: pointer; padding: 5px 6px; justify-content: start }
+input { margin: 0; accent-color: navy; width: 15px; height: 15px }
+#spawn:not([hidden]) { display: grid; grid-template-columns: minmax(0, 1fr); justify-content: stretch; gap: 4px; margin-top: 6px }
 select { flex: 1; padding: 6px; min-width: 0; background: white; box-shadow: var(--down) }
-#stats:not(:empty) { margin-top: 12px; gap: 4px }
-#stats div { flex: 1; box-shadow: var(--groove); padding: 6px; font-size: 14px; text-align: center }
-#stats b { margin-right: 8px }
 #notice:not(:empty) { margin-top: 8px }
-.save { margin: 15px 0 12px; flex-direction: row-reverse }
+.save { margin: 10px 0 8px; flex-direction: row-reverse }
 #filename { flex: 1; overflow-wrap: anywhere; padding: 8px; box-shadow: var(--down); background: white; font: 15px monospace }
 #filename:empty { display: none }
 details, footer { font-size: 14px }
 footer { margin-top: 12px }
 details:not([open]) + footer { display: none }
-#export { flex: 1; min-width: 0; position: relative; padding-bottom: 48px }
+#export { min-height: 270px; min-width: 0; position: relative; padding-bottom: 48px }
 #export p { margin: 4px 6px 8px; font-size: 14px }
 #export input:disabled { cursor: default }
 #export label:has(:disabled) { color: #535353; cursor: default }
 #reset { position: absolute; bottom: 10px; right: 14px; font-size: 14px; padding: 5px 12px }
 #base { width: 100% }
-#planes label:focus-within { outline: 1px dotted white; outline-offset: -3px }

@@ -126,6 +126,16 @@ function apache(s: Situation, options: Options, spawn?: Point) {
     const NAV = { MissionFile: 1, Mission_1: { Points, Lines } };
     return {
         data: { NAV },
+        summary: {
+            points: controls.length + threats.length,
+            lines: Lines.length,
+            details: {
+                'Точки линий': front.length,
+                'Метки CTRLM': controls.length,
+                'Из них баз': own + enemy,
+                'Цели TGT': threats.length,
+            },
+        },
         stats: {
             ctrlm: controls.length,
             tgt: threats.length,
@@ -140,13 +150,11 @@ function apache(s: Situation, options: Options, spawn?: Point) {
 export const ah64: Preset = {
     name: 'AH-64D',
     model: 'Apache',
-    image: 'apache',
     base: true,
     options: {
         objectives: { label: 'Базы FARP и FOB' },
         threats: { label: 'Цели ПВО (TGT)', needsGroups: true },
         units: { label: 'Наземные группы', needsGroups: true },
     },
-    stats: { ctrlm: 'Метки CTRLM', tgt: 'Цели TGT', lines: 'Линии' },
     build: apache,
 };

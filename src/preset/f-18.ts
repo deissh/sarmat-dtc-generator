@@ -76,6 +76,19 @@ function hornet(s: Situation, options: Options) {
     const { alr67, friends } = editor[s.side];
     return {
         data: { SA, GPS_WYPT: gps, ALR67: alr67 },
+        summary: {
+            points: gps.length + mez.length + Number(!!z),
+            lines: SA.CORRIDORS.length + FLOT.length + FAOR.length,
+            details: {
+                'Точки линий': [...SA.CORRIDORS, ...FLOT, ...FAOR].reduce(
+                    (sum, line) => sum + line.points.length,
+                    0,
+                ),
+                'Точки GPS': gps.length,
+                'Позиции ПВО': mez.length,
+                'Заправщик (CAP)': Number(!!z),
+            },
+        },
         stats: {
             corridor: corridor.points.length,
             flot: FLOT.length,
@@ -93,7 +106,6 @@ function hornet(s: Situation, options: Options) {
 export const f18: Preset = {
     name: 'F/A-18C',
     model: 'Hornet',
-    image: 'hornet',
     options: {
         objectives: { label: 'Точки GPS' },
         friendlyGPS: { label: 'Свои точки GPS', requires: 'objectives' },
@@ -101,6 +113,5 @@ export const f18: Preset = {
         sectors,
         tanker: { label: 'Орбита заправщика (CAP)', needsGroups: true },
     },
-    stats: { gps: 'Точки GPS', corridor: 'Точки фронта', threats: 'ПВО противника' },
     build: hornet,
 };

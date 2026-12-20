@@ -14,7 +14,7 @@ const files = {};
 for (const name of (await readdir('extension')).sort()) {
     files[name] = await readFile('extension/' + name);
 }
-for (const name of (await readdir('site/win95')).sort()) {
+for (const name of ['disk.svg', 'ui.css']) {
     files['win95/' + name] = await readFile('site/win95/' + name);
 }
 files['dtc.js'] = outputFiles[0].contents;

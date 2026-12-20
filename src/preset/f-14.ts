@@ -18,14 +18,25 @@ function tomcat(s: Situation, options: Options) {
     const visible = candidates.filter((p) => !p.friendly || options.friendlyPoints !== false);
     const chosen = ranked(visible, (p) => s.depth(p) * (p.friendly ? 3 : 1)).slice(0, 50 - linePoints);
     const additional_points = chosen.map((p) => ({ ...point(p), name: upper(p.key, 8) }));
+    const enemy = chosen.filter((p) => !p.friendly).length;
     const NAV = [{ name: 'SARMAT', waypoints: [], lines, additional_points, route_as_line: false }];
     return {
         data: { cartridge_name: 'SARMAT', NAV },
+        summary: {
+            points: additional_points.length,
+            lines: lines.length,
+            details: {
+                'Точки линий': linePoints,
+                Секторы: sectors.length,
+                'Точки противника': enemy,
+                'Свои точки': chosen.length - enemy,
+            },
+        },
         stats: {
             lines: lines.length,
             linePoints,
             points: chosen.length,
-            enemy: chosen.filter((p) => !p.friendly).length,
+            enemy,
             bullseye: 0,
         },
     };
@@ -34,13 +45,11 @@ function tomcat(s: Situation, options: Options) {
 export const f14: Preset = {
     name: 'F-14B(U)',
     model: 'Tomcat',
-    image: 'tomcat',
     options: {
         objectives: { label: 'Точки объектов' },
         threats,
         sectors,
         friendlyPoints: { label: 'Свои доп. точки' },
     },
-    stats: { lines: 'Линии', linePoints: 'Точки линий', points: 'Доп. точки' },
     build: tomcat,
 };

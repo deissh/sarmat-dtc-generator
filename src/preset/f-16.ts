@@ -117,6 +117,16 @@ function viper(s: Situation) {
     };
     return {
         data: { MPD, COLR, ELINT: elint },
+        summary: {
+            points: dest.length + points.length,
+            lines: (['L1', 'L2', 'L3', 'L4'] as const).filter((key) => lines.some((p) => p[key])).length,
+            details: {
+                'Точки линий': lines.length,
+                'Точки DEST': dest.length,
+                'ПВО противника': threats,
+                'Своя ПВО': ownThreats,
+            },
+        },
         stats: {
             points: lines.length,
             front: front.length,
@@ -134,7 +144,6 @@ function viper(s: Situation) {
 export const f16: Preset = {
     name: 'F-16C',
     model: 'Viper',
-    image: 'viper',
     options: {
         objectives: { label: 'Объекты в DEST' },
         threats,
@@ -142,6 +151,5 @@ export const f16: Preset = {
         tanker: { label: 'Заправщик и его маршрут', needsGroups: true },
         awacs: { label: 'Точка ДРЛО', needsGroups: true },
     },
-    stats: { points: 'Точки линий', dest: 'Точки DEST', threats: 'ПВО противника' },
     build: viper,
 };

@@ -54,6 +54,16 @@ for (const engine of [chromium, firefox]) {
         );
         await page.goto('https://extension.test/popup.html');
         assert(await page.isDisabled('#download'));
+        const tabs = page.getByRole('tab');
+        assert.equal(await tabs.count(), 4);
+        assert.equal(await tabs.locator('img').count(), 0);
+        await tabs.first().press('ArrowLeft');
+        assert.equal(await page.getByRole('tab', { selected: true }).innerText(), 'AH-64D Apache');
+        await tabs.last().press('ArrowRight');
+        assert.equal(await page.getByRole('tabpanel').getAttribute('aria-labelledby'), 'tab-F-16C_50');
+        await tabs.first().press('End');
+        await tabs.last().press('Home');
+        assert(await tabs.first().evaluate(tab => tab === document.activeElement));
         for (const side of ['blue', 'red']) {
             await page.evaluate(
                 (data) => {
@@ -63,11 +73,11 @@ for (const engine of [chromium, firefox]) {
                 { status, groups, side },
             );
             assert.equal(await page.innerText('#code'), side.toUpperCase());
-            await page.check('input[value="AH-64D_BLK_II"]');
+            await page.click('[role=tab][value="AH-64D_BLK_II"]');
             assert(await page.isVisible('#base'));
             await page.waitForSelector('#download:enabled');
             assert(await page.evaluate(() => document.body.offsetHeight <= 600));
-            await page.check('input[value="F-16C_50"]');
+            await page.click('[role=tab][value="F-16C_50"]');
             assert(await page.isHidden('#base'));
             await page.waitForSelector('#download:enabled');
             for (const [type, ref] of Object.entries(fixture(side + '_nospawn'))) {
@@ -90,16 +100,21 @@ for (const engine of [chromium, firefox]) {
             return JSON.parse(readFileSync(await file.path())).data;
         }
         await page.uncheck('[name=threats]');
-        assert.deepEqual((await downloadData()).MPD.THREAT_PTS, []);
-        await page.check('input[value="FA-18C_hornet"]');
+        const viper = (await downloadData()).MPD;
+        assert.deepEqual(viper.THREAT_PTS, []);
+        const counters = page.locator('#stats dd');
+        assert.equal(await counters.first().innerText(), String(viper.DEST.length));
+        assert.equal(await counters.nth(2).innerText(), String(viper.GEO_LINES.length));
+        await page.click('[role=tab][value="FA-18C_hornet"]');
         assert(await page.isChecked('[name=threats]'));
         await page.uncheck('[name=objectives]');
         assert(await page.isDisabled('[name=friendlyGPS]'));
         assert.deepEqual((await downloadData()).GPS_WYPT, []);
-        await page.check('input[value="F-14BU"]');
+        await page.click('[role=tab][value="F-14BU"]');
         await page.uncheck('[name=sectors]');
         assert.equal((await downloadData()).NAV[0].lines.length, 1);
-        await page.check('input[value="AH-64D_BLK_II"]');
+        assert.equal(await counters.nth(1).innerText(), '1');
+        await page.click('[role=tab][value="AH-64D_BLK_II"]');
         await page.selectOption('#base', { index: 1 });
         await page.uncheck('[name=units]');
         await page.uncheck('[name=objectives]');
@@ -107,9 +122,10 @@ for (const engine of [chromium, firefox]) {
         await page.click('#reset');
         assert.equal(await page.inputValue('#base'), '');
         await page.reload();
-        assert(await page.isChecked('input[value="AH-64D_BLK_II"]'));
+        assert.equal(await counters.count(), 0);
+        assert(await page.isVisible('[role=tab][aria-selected=true][value="AH-64D_BLK_II"]'));
         assert(await page.isDisabled('#download'));
-        await page.check('input[value="F-16C_50"]');
+        await page.click('[role=tab][value="F-16C_50"]');
         assert(!(await page.isChecked('[name=threats]')));
         await page.click('#reset');
         assert(await page.isChecked('[name=threats]'));

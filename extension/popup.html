@@ -23,20 +23,21 @@
         </div>
         <button id="refresh">Обновить</button>
     </section>
-    <section class="picker">
-        <fieldset id="planes">
-            <legend>1. Выберите ЛА</legend>
-            <div class="plot"><img id="airframe" alt=""></div>
-        </fieldset>
+    <div id="planes" role="tablist" aria-label="Тип ЛА"></div>
+    <section id="module" role="tabpanel">
         <fieldset id="export">
-            <legend>2. Состав картриджа</legend>
+            <legend>Состав картриджа</legend>
             <p>Линия фронта включена всегда.</p>
             <div id="options"></div>
             <label id="spawn" hidden>База вылета <select id="base"></select></label>
             <button id="reset">По умолчанию</button>
         </fieldset>
+        <fieldset class="summary">
+            <legend>Сводка DTC</legend>
+            <dl id="stats" aria-live="polite"></dl>
+            <p>Точки линий считаются отдельно.</p>
+        </fieldset>
     </section>
-    <div id="stats" aria-live="polite"></div>
     <p id="notice"></p>
     <div class="save">
         <button class="primary" id="download" disabled><img src="win95/disk.svg" alt="">Скачать DTC</button>

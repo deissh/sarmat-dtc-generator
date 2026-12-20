@@ -144,3 +144,44 @@ test('Apache separates control markers, bases and air defence targets', () => {
     assert.deepEqual(mission.Points.CTRLM.POINTS, []);
     assert(mission.Lines.length);
 });
+
+test('Summary counts match exported records and shared line vertices', () => {
+    function check(type, options, counts) {
+        const { json, summary } = build({ side: 'blue', status, groups }, type, coords, undefined, options);
+        const [points, lines, vertices] = counts(JSON.parse(json).data);
+        assert.deepEqual(
+            [summary.points, summary.lines, summary.details['Точки линий']],
+            [points, lines, vertices],
+            type,
+        );
+    }
+    for (const options of [{}, { sectors: false, threats: false, units: false, objectives: false }]) {
+        check('F-16C_50', options, ({ MPD }) => [
+            (MPD.DEST?.length ?? 0) + MPD.THREAT_PTS.length,
+            new Set(MPD.GEO_LINES.flatMap((p) => Object.keys(p).filter((k) => /^L[1-4]$/.test(k) && p[k])))
+                .size,
+            MPD.GEO_LINES.length,
+        ]);
+        check('FA-18C_hornet', options, ({ SA, GPS_WYPT }) => {
+            const lines = [...SA.CORRIDORS, ...SA.FAOR_FLOT.FLOT, ...SA.FAOR_FLOT.FAOR];
+            return [
+                GPS_WYPT.length + SA.MEZ_THRTS.length + (SA.CAP_PTS?.length ?? 0),
+                lines.length,
+                lines.flatMap((line) => line.points).length,
+            ];
+        });
+        check('F-14BU', options, ({ NAV: [nav] }) => [
+            nav.additional_points.length,
+            nav.lines.length,
+            nav.lines.flatMap((line) => line.points).length,
+        ]);
+        check('AH-64D_BLK_II', options, ({ NAV }) => {
+            const { Points, Lines } = NAV.Mission_1;
+            return [
+                Points.TGT.POINTS.length + Points.CTRLM.POINTS.length,
+                Lines.length,
+                Lines.flatMap((line, i) => line.vertices.slice(i ? 1 : 0)).length,
+            ];
+        });
+    }
+});

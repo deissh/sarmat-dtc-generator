@@ -9,9 +9,7 @@ type Toggle = { label: string; needsGroups?: boolean; requires?: Layer };
 export interface Preset {
     name: string;
     model: string;
-    image: string;
     options: Partial<Record<Layer, Toggle>>;
-    stats: Record<string, string>;
     base?: boolean;
     build: (
         s: Situation,
@@ -19,6 +17,8 @@ export interface Preset {
         spawn?: Point,
     ) => {
         data: object;
+        // Standalone points exclude line vertices, which may be shared between lines.
+        summary: { points: number; lines: number; details: Record<string, number> };
         stats: Record<string, number>;
     };
 }

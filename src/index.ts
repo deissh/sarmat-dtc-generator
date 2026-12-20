@@ -17,7 +17,7 @@ export function build(
 ) {
     if (!Object.hasOwn(presets, type)) throw Error('Unsupported aircraft');
     const s = selectLayers(situation(snapshot, coords), options);
-    const { data, stats } = presets[type].build(s, options, spawn);
+    const { data, stats, summary } = presets[type].build(s, options, spawn);
     const content = { type, name: 'SARMAT', terrain: s.terrain, ...data };
     const json = JSON.stringify(
         { data: content, name: '', type },
@@ -28,5 +28,5 @@ export function build(
         },
         2,
     );
-    return { file: 'SARMAT_' + type + '.dtc', json, stats };
+    return { file: 'SARMAT_' + type + '.dtc', json, stats, summary };
 }
