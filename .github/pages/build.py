@@ -59,6 +59,11 @@ class Generator:
             }
         self.status = lua.table_from(status, recursive=True)
         self.units = lua.table_from(units, recursive=True)
+        self.groups = len(self.core.situation(self.status, self.units, 'blue').groups)
+        if not self.groups:
+            # Keep the front and map objectives only. No inferred threats or patrol areas.
+            self.status = lua.table(front=self.status.front, objectives=self.status.objectives)
+            self.units = lua.table()
 
     def build(self, side, env, types=TYPES):
         self.core.readDefs = lambda path, name: self.definitions[side][path]
@@ -112,16 +117,20 @@ class Terrain:
 
 
 def generate(name, status, units, dest):
-    stamp = min(status['syncedAt'], units['syncedAt'])
+    stamp = status['syncedAt']
+    if not isinstance(units, dict) or not isinstance(units.get('groups'), list) or not isinstance(
+            units.get('syncedAt'), (int, float)) or not -300 <= time.time() - units['syncedAt'] <= 10800:
+        units = {}
     if status['theatre'] != name or not -300 <= time.time() - stamp <= 10800:
         raise ValueError('Wrong theatre or stale snapshot')
-    if len(status['front']) < 2 or not status['objectives'] or not isinstance(units['groups'], list):
+    if len(status['front']) < 2 or not status['objectives']:
         raise ValueError('Incomplete snapshot')
     generator = Generator(status, units)
     terrain = Terrain(name)
     env = dict(terrain=name, getHeight=terrain.height, toLatLon=terrain.coords)
-    info = dict(time=stamp, files=[], groups=len(generator.core.situation(
-        generator.status, generator.units, 'blue').groups))
+    if generator.groups:
+        stamp = min(stamp, units['syncedAt'])
+    info = dict(time=stamp, files=[], groups=generator.groups)
     jobs = []
     for side in ['blue', 'red']:
         jobs.append((side, None, TYPES))
@@ -154,8 +163,13 @@ def main():
     for name, (folder, *_) in MAPS.items():
         try:
             url = f'https://baikalprimestudio.com/{folder}/'
-            catalogue[name] = generate(name, json.loads(fetch(url + 'status.json')),
-                                       json.loads(fetch(url + 'units.json')), dest)
+            status = json.loads(fetch(url + 'status.json'))
+            try:
+                units = json.loads(fetch(url + 'units.json'))
+            except (OSError, ValueError) as exc:
+                print(f'::warning::{name} using front and objectives only: {exc}')
+                units = {}
+            catalogue[name] = generate(name, status, units, dest)
             print(name, len(catalogue[name]['files']), 'files')
         except (OSError, ValueError, KeyError, TypeError) as exc:
             print(f'::warning::{name} unavailable: {exc}')

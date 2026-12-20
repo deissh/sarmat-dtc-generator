@@ -29,3 +29,29 @@ class Regression(unittest.TestCase):
             a, b = Terrain(name).coords(x, z)
             self.assertAlmostEqual(a, lat, delta=.04)
             self.assertAlmostEqual(b, lon, delta=.04)
+
+    def test_front_and_objectives_only(self):
+        status = json.loads((MOD / 'tests/fixtures/status.json').read_text())
+        for groups in [[], [dict(cat='ground', side='red', count=3)]]:
+            generator = Generator(status, dict(groups=groups))
+            self.assertEqual(generator.groups, 0)
+            for side in ['red', 'blue']:
+                with self.subTest(groups=groups, side=side):
+                    files = generator.build(side, dict(terrain='Syria'))
+                    stats = {o.type: unpack(o.stats) for o in files}
+                    viper = stats['F-16C_50']
+                    self.assertGreater(viper['front'], 1)
+                    self.assertEqual(viper['points'], viper['front'])
+                    self.assertGreater(viper['dest'], 0)
+                    hornet = stats['FA-18C_hornet']
+                    self.assertGreater(hornet['corridor'], 1)
+                    self.assertGreater(hornet['gps'], 0)
+                    self.assertEqual(hornet['flot'] + hornet['faor'] + hornet['cap'], 0)
+                    for jet in [viper, hornet]:
+                        self.assertEqual(jet['threats'] + jet['ownThreats'], 0)
+                    self.assertEqual(stats['F-14BU']['lines'], 1)
+                    self.assertGreater(stats['F-14BU']['points'], 0)
+                    apache = stats['AH-64D_BLK_II']
+                    self.assertGreater(apache['lines'], 0)
+                    self.assertGreater(apache['ctrlm'], 0)
+                    self.assertEqual(apache['tgt'], 0)

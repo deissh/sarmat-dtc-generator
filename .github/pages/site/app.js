@@ -46,6 +46,7 @@ function render() {
     $('filename').textContent = selected?.path.split('/').pop() || '';
     $('stats').replaceChildren();
     for (const [key, label] of Object.entries(stats)) {
+        if (map && !map.groups && ['threats', 'tgt'].includes(key)) continue;
         const item = document.createElement('div');
         const number = document.createElement('b');
         number.textContent = selected?.stats[key] ?? '—';
@@ -53,9 +54,8 @@ function render() {
         $('stats').append(item);
     }
     const notes = [];
-    if (map && !map.groups) notes.push('На карте нет координат наземных групп. Их позиции не включены в DTC.');
     if (map?.missing) notes.push('Для части точек нет данных рельефа. Их высота указана как 0 м.');
-    if (shape === 'tomcat') notes.push('Bullseye миссии недоступен.');
+    if (map?.groups && shape === 'tomcat') notes.push('Bullseye миссии недоступен.');
     $('notice').textContent = notes.join(' ');
     status();
 }
