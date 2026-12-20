@@ -1,7 +1,8 @@
-import { type Point, xy, equal, close, ranked, simplify, distance } from './geometry.ts';
-import { type Sector, type Situation, rings, upper } from './map.ts';
-import editor from './editor.json' with { type: 'json' };
-import catalog from './catalog.json' with { type: 'json' };
+import { type Preset, sectors, threats } from './common.ts';
+import { type Point, xy, equal, close, ranked, simplify, distance } from '../geometry.ts';
+import { type Sector, type Situation, rings, upper } from '../map.ts';
+import editor from '../editor.json' with { type: 'json' };
+import catalog from '../catalog.json' with { type: 'json' };
 
 // The Viper has one shared pool of 25 points for all four line layers.
 // Start both rings at their common edge so the shared vertices occupy one slot.
@@ -33,7 +34,7 @@ function sectorPath(red?: Sector, blue?: Sector) {
     return [...layer(red ? close(red.ring) : [], 2), ...layer(blue ? close(blue.ring) : [], 4)];
 }
 
-export function viper(s: Situation) {
+function viper(s: Situation) {
     const { roe, elint } = editor[s.side];
     let sectors = sectorPath(s.red, s.blue);
     let tanker = s.tanker ? close(s.tanker.corners) : [];
@@ -130,104 +131,17 @@ export function viper(s: Situation) {
     };
 }
 
-const layerOne = new Set(['PATRIOT', 'HAWK', 'NASAMS', 'IRIS-T', 'SA-10', 'SA-11', 'SA-6', 'PANTSIR', 'SA-15']);
-export function hornet(s: Situation) {
-    const line = (id: string, note: string, pts: Point[]) => ({
-        id,
-        note,
-        num: 1,
-        points: pts.map((p, i) => ({ ...xy(p), id: id + '_PT_' + (i + 1) })),
-    });
-    const corridor = line('CORR_1', 'FRONT', simplify(s.front, 14));
-    const FLOT = s.blue ? [line('FLOT_1', 'BLUE SECTOR ' + s.blue.name, simplify(close(s.blue.ring), 7))] : [];
-    const FAOR = s.red ? [line('FAOR_1', 'RED SECTOR ' + s.red.name, simplify(close(s.red.ring), 7))] : [];
-    const { list, threats, ownThreats } = rings(s, 40, 10);
-    const mez = list.map((t, i) => ({
-        ...xy(t),
-        num: i + 1,
-        id: 'MEZ_THRTS_' + (i + 1),
-        text: t.text,
-        threat_type: t.name,
-        threat_ring_radius: Math.round(t.range / 1852 / 0.01) / 100,
-        threat_level: layerOne.has(t.key) ? 1 : 2,
-    }));
-    const z = s.tanker;
-    const SA = {
-        CORRIDORS: [corridor],
-        Default_CORRIDORS_Point: 1,
-        FAOR_FLOT: { FLOT, FAOR },
-        ...(s.red && { Default_FAOR_Line: 1 }),
-        ...(s.blue && { Default_FLOT_Line: 1 }),
-        ...(z && {
-            Default_CAP_Point: 1,
-            CAP_PTS: [
-                {
-                    id: 'CAP_PTS_1',
-                    num: 1,
-                    ...xy(z),
-                    note: upper('TANKER ' + z.name),
-                    course: z.course,
-                    length: z.length,
-                    diameter: z.width,
-                    turn_direction: 'Left',
-                },
-            ],
-        }),
-        mirror_MEZ_THRTS: false,
-        MEZ_THRTS: mez,
-        Default_MEZ_THRTS_Level: 1,
-    };
-    const gps = ranked(s.objectives, (o) => s.depth(o) + (o.friendly ? 1e9 : 0))
-        .slice(0, 200)
-        .map((o, i) => ({
-            ...xy(o),
-            id: 'GPS_WYPT' + (i + 1),
-            wypt_num: i + 1,
-            alt: s.height(o),
-            text: o.owner[0].toUpperCase() + ' ' + o.code,
-            note: upper(o.owner + ' ' + o.label),
-        }));
-    const { alr67, friends } = editor[s.side];
-    return {
-        data: { SA, GPS_WYPT: gps, ALR67: alr67 },
-        stats: {
-            corridor: corridor.points.length,
-            flot: FLOT.length,
-            faor: FAOR.length,
-            cap: Number(!!z),
-            threats,
-            ownThreats,
-            layer1: mez.filter((m) => m.threat_level === 1).length,
-            gps: gps.length,
-            rwrFriends: friends,
-        },
-    };
-}
-
-export function tomcat(s: Situation) {
-    function point(p: Point) {
-        const { lat, lng, height } = s.coords(p.x, p.z);
-        return { ...xy(p), lat, lon: lng, elev: Math.round(Math.round(height) * 3.28084) };
-    }
-    const sectors = [s.red, s.blue].flatMap((sec) =>
-        sec ? [{ closed: true, points: simplify(sec.ring, 8).map(point) }] : [],
-    );
-    const refs = sectors.reduce((n, l) => n + l.points.length, 0);
-    const front = simplify(s.front, Math.min(9, 20 - refs)).map(point);
-    const lines = [{ closed: false, points: front }, ...sectors];
-    const linePoints = refs + front.length;
-    const candidates = [...s.objectives.map((o) => ({ ...o, key: o.code })), ...rings(s, 100, 50, 50).list];
-    const chosen = ranked(candidates, (p) => s.depth(p) * (p.friendly ? 3 : 1)).slice(0, 50 - linePoints);
-    const additional_points = chosen.map((p) => ({ ...point(p), name: upper(p.key, 8) }));
-    const NAV = [{ name: 'SARMAT', waypoints: [], lines, additional_points, route_as_line: false }];
-    return {
-        data: { cartridge_name: 'SARMAT', NAV },
-        stats: {
-            lines: lines.length,
-            linePoints,
-            points: chosen.length,
-            enemy: chosen.filter((p) => !p.friendly).length,
-            bullseye: 0,
-        },
-    };
-}
+export const f16: Preset = {
+    name: 'F-16C',
+    model: 'Viper',
+    image: 'viper',
+    options: {
+        objectives: { label: 'Объекты в DEST' },
+        threats,
+        sectors,
+        tanker: { label: 'Заправщик и его маршрут', needsGroups: true },
+        awacs: { label: 'Точка ДРЛО', needsGroups: true },
+    },
+    stats: { points: 'Точки линий', dest: 'Точки DEST', threats: 'ПВО противника' },
+    build: viper,
+};

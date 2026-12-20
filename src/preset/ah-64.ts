@@ -1,6 +1,7 @@
-import { type Point, distance, ranked, simplify, xy } from './geometry.ts';
-import { type Situation, definitions, majority, upper } from './map.ts';
-import catalog from './catalog.json' with { type: 'json' };
+import { type Preset, type Options } from './common.ts';
+import { type Point, distance, ranked, simplify, xy } from '../geometry.ts';
+import { type Situation, definitions, majority, upper } from '../map.ts';
+import catalog from '../catalog.json' with { type: 'json' };
 
 type SymbolPoint = Point & { friendly: boolean; id: number; note: string; text?: string };
 type Target = Point & { ad: string; count: number; note: string };
@@ -26,16 +27,20 @@ function cluster<T extends Point>(list: T[], key: (p: T) => string | boolean) {
 }
 const sum = (items: { count: number }[]) => items.reduce((n, g) => n + g.count, 0);
 
-export function apache(s: Situation, spawn?: Point) {
+function apache(s: Situation, options: Options, spawn?: Point) {
     const base = spawn ? s.depth(spawn) : Infinity;
     const range = (p: Point) => (spawn ? distance(p, spawn) : 0);
-    const score = (p: Point & { friendly: boolean }) => (s.depth(p) + 0.5 * range(p)) * (p.friendly ? 1 : 0.7);
+    const score = (p: Point & { friendly: boolean }) =>
+        (s.depth(p) + 0.5 * range(p)) * (p.friendly ? 1 : 0.7);
     const reach = (t: Target) => Math.min(definitions[t.ad]?.range ?? 0, 15000);
     const inArea = (p: Point, extra = 0) => range(p) - extra <= base + 80000;
     const bases = s.farps
         .filter((f) => inArea(f) && (!f.friendly || s.depth(f) <= base + 5000))
         .map((f) => ({ ...f, count: 0 }));
-    const units = s.groups.filter((g) => !g.ad && inArea(g) && (!g.friendly || s.depth(g) <= 10000));
+    const units =
+        options.units === false
+            ? []
+            : s.groups.filter((g) => !g.ad && inArea(g) && (!g.friendly || s.depth(g) <= 10000));
     const free = ranked(units, score).filter((g) => {
         const f = bases.find((p) => p.friendly === g.friendly && distance(p, g) < 2000);
         if (f) f.count += g.count;
@@ -81,7 +86,7 @@ export function apache(s: Situation, spawn?: Point) {
     }));
 
     const targets: Target[] = [];
-    for (const g of s.groups) {
+    for (const g of s.airDefence) {
         if (g.ad && !g.friendly)
             targets.push({ ...g, ad: g.ad, note: g.ad + (g.lead ? '' : ' + ' + g.type) + ' X' + g.count });
     }
@@ -114,7 +119,10 @@ export function apache(s: Situation, spawn?: Point) {
     for (let i = 0; i < front.length - 1; i += 3) {
         Lines.push({ note: 'FRONT', text: '', type_num: 4, vertices: front.slice(i, i + 4).map(xy) });
     }
-    const Points = { CTRLM: { isEnabled: true, POINTS: controls }, TGT: { isEnabled: true, POINTS: threats } };
+    const Points = {
+        CTRLM: { isEnabled: true, POINTS: controls },
+        TGT: { isEnabled: true, POINTS: threats },
+    };
     const NAV = { MissionFile: 1, Mission_1: { Points, Lines } };
     return {
         data: { NAV },
@@ -128,3 +136,17 @@ export function apache(s: Situation, spawn?: Point) {
         },
     };
 }
+
+export const ah64: Preset = {
+    name: 'AH-64D',
+    model: 'Apache',
+    image: 'apache',
+    base: true,
+    options: {
+        objectives: { label: 'Базы FARP и FOB' },
+        threats: { label: 'Цели ПВО (TGT)', needsGroups: true },
+        units: { label: 'Наземные группы', needsGroups: true },
+    },
+    stats: { ctrlm: 'Метки CTRLM', tgt: 'Цели TGT', lines: 'Линии' },
+    build: apache,
+};

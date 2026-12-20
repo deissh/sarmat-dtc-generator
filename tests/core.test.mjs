@@ -79,3 +79,68 @@ test('Invalid aircraft, coalition and incomplete front are rejected', () => {
     assert.throws(() => build({ side: 'invalid', status, groups }, 'F-14BU', coords));
     assert.throws(() => generate('F-14BU', [], { ...minimal, front: [] }));
 });
+
+function configured(type, options, map = status, units = groups) {
+    const result = build({ status: map, groups: units, side: 'blue' }, type, coords, undefined, options);
+    return { data: JSON.parse(result.json).data, stats: result.stats };
+}
+
+test('Viper support points and lines can be switched independently of objectives', () => {
+    const map = {
+        ...minimal,
+        live: {
+            flights: [
+                ...minimal.live.flights,
+                { x: 400, z: 1000, side: 'blue', what: 'AWACS', name: 'Magic' },
+            ],
+        },
+    };
+    const viper = (options) => configured('F-16C_50', options, map, [ground]).data.MPD;
+    assert.deepEqual(
+        viper({ objectives: false }).DEST.map((p) => p.text),
+        ['AWC', 'TNK'],
+    );
+    const mpd = viper({ tanker: false, threats: false, objectives: false });
+    assert.deepEqual(mpd.THREAT_PTS, []);
+    assert(mpd.GEO_LINES.every((p) => p.L1 && !p.L4));
+    assert.deepEqual(
+        mpd.DEST.map((p) => p.text),
+        ['AWC'],
+    );
+    assert.equal(viper({ awacs: false, tanker: false, objectives: false }).DEST, undefined);
+    assert.equal(configured('F-16C_50', { sectors: false }).stats.sectors, 0);
+});
+
+test('Hornet exports only enemy GPS points and omits disabled SA layers', () => {
+    const { data } = configured('FA-18C_hornet', { friendlyGPS: false, threats: false, sectors: false });
+    assert(data.GPS_WYPT.length && data.GPS_WYPT.every((p) => p.text.startsWith('R ')));
+    assert.deepEqual(data.SA.MEZ_THRTS, []);
+    assert.deepEqual(data.SA.FAOR_FLOT, { FAOR: [], FLOT: [] });
+    assert.equal(data.SA.Default_FLOT_Line, undefined);
+    const { data: stripped } = configured('FA-18C_hornet', { objectives: false, tanker: false }, minimal, [
+        ground,
+    ]);
+    assert.deepEqual(stripped.GPS_WYPT, []);
+    assert.equal(stripped.SA.CAP_PTS, undefined);
+    assert(stripped.SA.CORRIDORS[0].points.length > 0);
+});
+
+test('Tomcat reallocates line slots before selecting extra points', () => {
+    const { stats } = configured('F-14BU', { sectors: false, friendlyPoints: false });
+    assert.equal(stats.lines, 1);
+    assert.equal(stats.enemy, stats.points);
+    assert.equal(stats.points + stats.linePoints, 50);
+    const { data } = configured('F-14BU', { objectives: false, threats: false });
+    assert.deepEqual(data.NAV[0].additional_points, []);
+});
+
+test('Apache separates control markers, bases and air defence targets', () => {
+    const { stats } = configured('AH-64D_BLK_II', { units: false });
+    assert(stats.farps && stats.tgt);
+    assert.equal(stats.ctrlm, stats.farps);
+    const { data } = configured('AH-64D_BLK_II', { objectives: false, threats: false, units: false });
+    const mission = data.NAV.Mission_1;
+    assert.deepEqual(mission.Points.TGT.POINTS, []);
+    assert.deepEqual(mission.Points.CTRLM.POINTS, []);
+    assert(mission.Lines.length);
+});

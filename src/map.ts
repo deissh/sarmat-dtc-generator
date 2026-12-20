@@ -82,7 +82,9 @@ function codeParts(o: Owned) {
         if (med) return [med[1] + med[2].slice(-2), name];
     }
     const words = name.replaceAll("'", '').match(/[A-Z0-9]+/g) ?? [];
-    const letters = words.filter((w) => !['AL', 'AN', 'AR', 'AS', 'EL', 'KING', 'PRINCE'].includes(w)).join('');
+    const letters = words
+        .filter((w) => !['AL', 'AN', 'AR', 'AS', 'EL', 'KING', 'PRINCE'].includes(w))
+        .join('');
     return [letters.slice(0, 3), letters];
 }
 
@@ -145,7 +147,8 @@ function patrol(theatre: string, flight: Flight | undefined, front: Point[]) {
 }
 
 export function situation({ status, side, groups: raw }: Snapshot, coords: Coordinates) {
-    if (!validSide(side) || !['Syria', 'Caucasus'].includes(status.theatre)) throw Error('Invalid map or side');
+    if (!validSide(side) || !['Syria', 'Caucasus'].includes(status.theatre))
+        throw Error('Invalid map or side');
     const front = status.front.filter(valid);
     if (front.length < 2) throw Error('Missing front');
     const depth = (p: Point) => toLine(p, front);
@@ -200,7 +203,7 @@ export function situation({ status, side, groups: raw }: Snapshot, coords: Coord
     const flights = groups.length
         ? (status.live?.flights ?? []).filter((f) => valid(f) && f.side === side && !/escort/i.test(f.what))
         : [];
-    function support(re: RegExp) {
+    function support(re: RegExp): Flight | undefined {
         const matches = flights.filter((f) => re.test(f.what));
         return matches.findLast((f) => /standing/i.test(f.what)) ?? matches[0];
     }
@@ -209,6 +212,7 @@ export function situation({ status, side, groups: raw }: Snapshot, coords: Coord
         front,
         side,
         groups,
+        airDefence: groups.filter((g) => g.ad),
         sites,
         objectives,
         farps,
@@ -228,10 +232,11 @@ export const definitions: Record<string, Definition> = catalog.threats;
 type Ring = Point & Definition & { key: string; friendly: boolean };
 export function rings(s: Situation, limit: number, ownLimit: number, enemyLimit = limit) {
     const candidates: Ring[] = [];
-    for (const p of [...s.groups, ...s.sites]) {
+    for (const p of [...s.airDefence, ...s.sites]) {
         if (!p.ad) continue;
         const def = definitions[p.ad];
-        if (!def || (p.friendly ? !Object.hasOwn(catalog.longRange[s.side], p.ad) : def.range < 6000)) continue;
+        if (!def || (p.friendly ? !Object.hasOwn(catalog.longRange[s.side], p.ad) : def.range < 6000))
+            continue;
         candidates.push({ ...def, x: p.x, z: p.z, key: p.ad, friendly: p.friendly });
     }
     const own: Ring[] = [],

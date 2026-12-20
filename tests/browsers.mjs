@@ -12,9 +12,18 @@ const fixture = (name) => JSON.parse(readFileSync('tests/fixtures/' + name + '.j
 const status = fixture('status');
 status.syncedAt = Date.now() / 1000;
 const { groups } = fixture('units');
-const mime = { html: 'text/html', js: 'text/javascript', css: 'text/css', png: 'image/png' };
+const mime = {
+    html: 'text/html',
+    js: 'text/javascript',
+    css: 'text/css',
+    png: 'image/png',
+    svg: 'image/svg+xml',
+    woff: 'font/woff',
+};
 for (const engine of [chromium, firefox]) {
-    const browser = await engine.launch({ executablePath: process.env[engine.name().toUpperCase() + '_PATH'] });
+    const browser = await engine.launch({
+        executablePath: process.env[engine.name().toUpperCase() + '_PATH'],
+    });
     try {
         const page = await browser.newPage({ viewport: { width: 720, height: 600 } });
         await page.route('**/*', (route) => {
@@ -54,6 +63,13 @@ for (const engine of [chromium, firefox]) {
                 { status, groups, side },
             );
             assert.equal(await page.innerText('#code'), side.toUpperCase());
+            await page.check('input[value="AH-64D_BLK_II"]');
+            assert(await page.isVisible('#base'));
+            await page.waitForSelector('#download:enabled');
+            assert(await page.evaluate(() => document.body.offsetHeight <= 600));
+            await page.check('input[value="F-16C_50"]');
+            assert(await page.isHidden('#base'));
+            await page.waitForSelector('#download:enabled');
             for (const [type, ref] of Object.entries(fixture(side + '_nospawn'))) {
                 const result = await page.evaluate((type) => generate(snapshot, type, null), type);
                 assert.equal(result.file, ref.file);
@@ -68,10 +84,44 @@ for (const engine of [chromium, firefox]) {
                 }
             }
         }
-        await page.evaluate(() => {
-            snapshot.groups = [];
-            return render();
-        });
+        // Exercise saved overrides, dependencies and the actual downloaded files.
+        async function downloadData() {
+            const [file] = await Promise.all([page.waitForEvent('download'), page.click('#download')]);
+            return JSON.parse(readFileSync(await file.path())).data;
+        }
+        await page.uncheck('[name=threats]');
+        assert.deepEqual((await downloadData()).MPD.THREAT_PTS, []);
+        await page.check('input[value="FA-18C_hornet"]');
+        assert(await page.isChecked('[name=threats]'));
+        await page.uncheck('[name=objectives]');
+        assert(await page.isDisabled('[name=friendlyGPS]'));
+        assert.deepEqual((await downloadData()).GPS_WYPT, []);
+        await page.check('input[value="F-14BU"]');
+        await page.uncheck('[name=sectors]');
+        assert.equal((await downloadData()).NAV[0].lines.length, 1);
+        await page.check('input[value="AH-64D_BLK_II"]');
+        await page.selectOption('#base', { index: 1 });
+        await page.uncheck('[name=units]');
+        await page.uncheck('[name=objectives]');
+        assert.deepEqual((await downloadData()).NAV.Mission_1.Points.CTRLM.POINTS, []);
+        await page.click('#reset');
+        assert.equal(await page.inputValue('#base'), '');
+        await page.reload();
+        assert(await page.isChecked('input[value="AH-64D_BLK_II"]'));
+        assert(await page.isDisabled('#download'));
+        await page.check('input[value="F-16C_50"]');
+        assert(!(await page.isChecked('[name=threats]')));
+        await page.click('#reset');
+        assert(await page.isChecked('[name=threats]'));
+        await page.evaluate(
+            (data) => {
+                window.fixture = data;
+                return refresh();
+            },
+            { status, groups: [], side: 'blue' },
+        );
+        assert(await page.isDisabled('[name=threats]'));
+        assert(await page.isEnabled('[name=objectives]'));
         const [download] = await Promise.all([page.waitForEvent('download'), page.click('#download')]);
         const { data } = JSON.parse(readFileSync(await download.path()));
         assert.deepEqual(data.MPD.THREAT_PTS, []);

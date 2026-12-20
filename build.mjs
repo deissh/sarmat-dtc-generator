@@ -14,6 +14,9 @@ const files = {};
 for (const name of (await readdir('extension')).sort()) {
     files[name] = await readFile('extension/' + name);
 }
+for (const name of (await readdir('site/win95')).sort()) {
+    files['win95/' + name] = await readFile('site/win95/' + name);
+}
 files['dtc.js'] = outputFiles[0].contents;
 files['proj4.js'] = await readFile('node_modules/proj4/dist/proj4.js');
 files['LICENSE-proj4.md'] = await readFile('node_modules/proj4/LICENSE.md');
