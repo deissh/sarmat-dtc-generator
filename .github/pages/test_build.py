@@ -10,7 +10,13 @@ from build import HERE, MOD, LuaRuntime, unpack
 
 
 class Extension(unittest.TestCase):
-    def test_popup(self):
+    def test_chromium(self):
+        self.check_popup('chromium')
+
+    def test_firefox(self):
+        self.check_popup('firefox')
+
+    def check_popup(self, engine):
         fixtures = MOD / 'tests/fixtures'
         status = json.loads((fixtures / 'status.json').read_text())
         status['syncedAt'] = time.time()
@@ -21,7 +27,8 @@ class Extension(unittest.TestCase):
                 self.assertEqual(archive.read(path.name), path.read_bytes())
             manifest = json.loads(archive.read('manifest.json'))
             self.assertEqual(manifest['permissions'], ['activeTab', 'scripting'])
-            browser = pw.chromium.launch(executable_path=shutil.which('chromium'))
+            browser = (pw.chromium.launch(executable_path=shutil.which('chromium'))
+                       if engine == 'chromium' else pw.firefox.launch())
             page = browser.new_page(viewport={'width': 720, 'height': 600})
             mime = {'js': 'text/javascript', 'html': 'text/html', 'css': 'text/css', 'wasm': 'application/wasm'}
 
@@ -37,13 +44,21 @@ class Extension(unittest.TestCase):
                     route.abort()
 
             page.route('**/*', serve)
-            page.add_init_script("""chrome.runtime = {getURL: n => location.origin + '/' + n};
-                chrome.tabs = {query: async () => [{}]};""")
+            namespace = 'browser' if engine == 'firefox' else 'chrome'
+            page.add_init_script(f'window.{namespace} ??= {{}}; const api = window.{namespace};' + """
+                api.runtime = {getURL: n => location.origin + '/' + n};
+                api.tabs = {query: async () => [{id: 7, url: 'https://baikalprimestudio.com/map.html'}]};
+                api.scripting = {executeScript: async ({target, world, func}) => {
+                    if (target.tabId !== 7 || world !== 'MAIN' || func.name !== 'readMap') throw Error();
+                    return [{result: window.fixture || {error: 'Sign in'}}];
+                }};""")
             page.goto('https://extension.test/popup.html')
             self.assertTrue(page.is_disabled('#download'))
             for side in ['red', 'blue']:
                 expected = LuaRuntime().execute((fixtures / 'expected' / (side + '_nospawn.lua')).read_text())
-                page.evaluate('data => {snapshot = data}', dict(side=side, groups=groups, status=status))
+                page.evaluate('data => {window.fixture = data; return refresh()}', dict(side=side, groups=groups, status=status))
+                self.assertEqual(page.inner_text('#code'), side.upper())
+                self.assertTrue(page.is_enabled('#download'), page.inner_text('#status'))
                 for ref in expected.values():
                     if not ref.content:
                         continue

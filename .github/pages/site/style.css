@@ -30,13 +30,18 @@ p,li{color:#bccbd1;line-height:1.65}
 #planes{display:flex;position:absolute;bottom:22px;gap:6px}
 button{cursor:pointer;border:1px solid #40545b;color:#cadbda;border-radius:6px;padding:9px 12px;background:#101b21;font:14px monospace}
 button[aria-pressed=true],button:hover{color:var(--accent);border-color:var(--accent)}
-ol{list-style:none;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:24px 46px;counter-reset:steps}
+.install,ol{display:grid;gap:24px 32px;grid-template-columns:repeat(2,minmax(0,1fr))}
+.install>div{padding:20px 24px;border:1px solid var(--line);border-radius:12px;background:#121d24;color:#bccbd1;line-height:1.65;font-size:15px}
+.install h3{margin-top:0}
+.install p{margin:10px 0 0;font-size:14px;color:#edc795}
+.install+h2{margin-top:36px}
+ol{list-style:none;padding:0;grid-template-columns:repeat(3,minmax(0,1fr));counter-reset:steps}
 li{counter-increment:steps;border-top:1px solid var(--line);font-size:15px}
 h3{color:white;font-weight:600;margin:16px 0 9px}
-h3:before{content:'0' counter(steps);color:var(--accent);margin-right:12px;font:16px monospace}
-code{color:#e8f4f6;background:#1c2a33;padding:2px 5px;border-radius:4px}
+li h3:before{content:'0' counter(steps);color:var(--accent);margin-right:12px;font:16px monospace}
+code{overflow-wrap:anywhere;color:#e8f4f6;background:#1c2a33;padding:2px 5px;border-radius:4px}
 li a{color:var(--accent);font-size:inherit;text-decoration:underline}
 details{margin:32px 0;padding:18px 0;border-block:1px solid var(--line)}
 summary{cursor:pointer}
 footer{margin-bottom:34px}
-@media(max-width:780px){section,ol{grid-template-columns:1fr}section{margin:24px 0}.intro{padding:24px}.diagram{max-width:380px}.drawing{border-left:0;border-top:1px solid var(--line)}button{padding:8px;font-size:12px}header span{display:none}}
+@media(max-width:780px){section,ol,.install{grid-template-columns:1fr}section{margin:24px 0}.intro{padding:24px}.diagram{max-width:380px}.drawing{border-left:0;border-top:1px solid var(--line)}button{padding:8px;font-size:12px}header span{display:none}}

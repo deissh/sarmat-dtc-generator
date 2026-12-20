@@ -1,8 +1,10 @@
 // Only bundled Lua files are executed. Map data crosses the boundary as tables.
+// Firefox uses browser.* for promises. Chromium exposes the same MV3 calls on chrome.*.
+const extensionAPI = globalThis.browser ?? globalThis.chrome;
 const clean = value => JSON.parse(JSON.stringify(value), (_, item) => item === null ? undefined : item);
-const factory = new wasmoon.LuaFactory(chrome.runtime.getURL('glue.wasm'));
+const factory = new wasmoon.LuaFactory(extensionAPI.runtime.getURL('glue.wasm'));
 const load = async name => {
-    const response = await fetch(chrome.runtime.getURL(name));
+    const response = await fetch(extensionAPI.runtime.getURL(name));
     if (!response.ok) throw Error(name);
     return response;
 };

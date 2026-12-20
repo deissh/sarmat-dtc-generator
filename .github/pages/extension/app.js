@@ -101,11 +101,11 @@ async function refresh() {
     $('base').replaceChildren(new Option('Без привязки к базе', ''));
     message('Загрузка данных карты…');
     try {
-        const [tab] = await chrome.tabs.query({active: true, currentWindow: true});
+        const [tab] = await extensionAPI.tabs.query({active: true, currentWindow: true});
         if (!/^https:\/\/baikalprimestudio\.com\/(k\/)?map\.html([?#]|$)/.test(tab?.url)) {
             return message('Откройте карту по ссылке выше и нажмите значок расширения на её вкладке.', true);
         }
-        const [{result}] = await chrome.scripting.executeScript({
+        const [{result}] = await extensionAPI.scripting.executeScript({
             target: {tabId: tab.id}, world: 'MAIN', func: readMap,
         });
         if (result?.error) return message(result.error, true);
@@ -135,7 +135,9 @@ $('download').onclick = () => {
     const link = document.createElement('a');
     link.href = URL.createObjectURL(new Blob([cartridge.json], {type: 'application/octet-stream'}));
     link.download = cartridge.file;
+    document.body.append(link);
     link.click();
+    link.remove();
     setTimeout(() => URL.revokeObjectURL(link.href), 30000);
 };
 $('refresh').onclick = refresh;

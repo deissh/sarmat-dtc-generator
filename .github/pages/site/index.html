@@ -8,11 +8,11 @@
 <main class="wrap">
 <section>
 <div class="intro">
-<small>CHROME &nbsp; / &nbsp; EDGE</small>
+<small>FIREFOX &nbsp; / &nbsp; CHROME &nbsp; / &nbsp; EDGE</small>
 <h1>Генератор DTC</h1>
 <p>Соберите картридж для вылета прямо на карте SARMAT. Расширение добавит линию фронта, точки объектов и доступные вашей коалиции наземные группы.</p>
 <a class="download" href="./SarmatDTC.zip" download><svg viewBox="0 0 24 24" width="22" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v13m-6-6 6 6 6-6M3 15v6h18v-6"/></svg>Скачать расширение</a>
-<div class="meta">Версия 1.0.0 &nbsp; · &nbsp; ZIP &nbsp; · &nbsp; 12 МБ</div>
+<div class="meta">Версия 1.1.0 &nbsp; · &nbsp; ZIP &nbsp; · &nbsp; 12 МБ</div>
 </div>
 <div class="drawing">
 <div class="caption"><strong id="model">F-16C</strong><span>01 / 04</span></div>
@@ -43,11 +43,17 @@
 <div id="planes"><button aria-pressed="true" data-shape="viper">F-16C</button><button aria-pressed="false" data-shape="hornet">F/A-18C</button><button aria-pressed="false" data-shape="tomcat">F-14B(U)</button><button aria-pressed="false" data-shape="apache">AH-64D</button></div>
 </div>
 </section>
+<h2>Установка расширения</h2>
+<div class="install">
+<div><h3>Firefox <small>128+</small></h3>
+Откройте <code>about:debugging#/runtime/this-firefox</code>. Нажмите «Загрузить временное дополнение» и выберите скачанный ZIP. Распаковывать его не нужно.
+<p>После перезапуска Firefox загрузите ZIP снова. Для постоянной установки нужна подпись Mozilla.</p></div>
+<div><h3>Chrome и Edge</h3>
+Распакуйте ZIP в постоянную папку. Откройте <code>chrome://extensions</code> или <code>edge://extensions</code>. Включите «Режим разработчика», нажмите «Загрузить распакованное расширение» и выберите папку с <code>manifest.json</code>.</div>
+</div>
 <h2>Как получить картридж</h2>
 <ol>
-<li><h3>Установите расширение</h3>
-Распакуйте ZIP в постоянную папку. Введите в адресной строке <code>chrome://extensions</code> или <code>edge://extensions</code>. Включите «Режим разработчика», нажмите «Загрузить распакованное расширение» и выберите папку с <code>manifest.json</code>.</li>
-<li><h3>Войдите на карту SARMAT</h3>
+<li><h3>Войдите на карту</h3>
 Откройте <a href="https://baikalprimestudio.com/map.html" target="_blank" rel="noopener">Сирию</a> или <a href="https://baikalprimestudio.com/k/map.html" target="_blank" rel="noopener">Кавказ</a>. Введите код из DCS только на сайте карты и подтвердите свой ник. Выберите сторону в игре.</li>
 <li><h3>Скачайте DTC</h3>
 На вкладке карты нажмите значок расширений и выберите SARMAT DTC. Проверьте коалицию, выберите ЛА и при необходимости базу Apache. Нажмите «Скачать DTC».</li>
