@@ -1,154 +1,45 @@
 <!doctype html>
 <html lang="ru">
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>SARMAT · Генератор DTC для DCS World</title>
-    <link rel="icon" href="mark.svg" />
-    <link rel="stylesheet" href="ui.css" />
-    <link rel="stylesheet" href="style.css" />
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>DTC · SARMAT</title>
+    <link rel="icon" href="mark.svg">
+    <link rel="stylesheet" href="ui.css">
+    <link rel="stylesheet" href="style.css">
     <script defer src="site.js"></script>
-    <header>
-        <div class="wrap">
-            <div class="brand">
-                <img src="mark.svg" width="30" height="30" alt="" />SARMAT <span>DTC</span>
-            </div>
-            <nav>
-                <a href="https://baikalprimestudio.com/map.html" target="_blank" rel="noopener">Сирия</a>
-                <a href="https://baikalprimestudio.com/k/map.html" target="_blank" rel="noopener">Кавказ</a
-                ><a href="https://github.com/deissh/sarmat-dtc-generator">GitHub</a>
-            </nav>
-        </div>
-    </header>
-    <main class="wrap">
-        <section class="hero">
+</head>
+<body>
+    <main>
+        <div class="download">
             <div>
-                <small>DCS WORLD &nbsp; / &nbsp; SARMAT</small>
-                <h1>Картридж DTC<br />из данных карты</h1>
-                <p>
-                    Выберите точки на карте Сирии или Кавказа. Расширение добавит линию фронта, объекты и
-                    видимые вашей коалиции группы.
-                </p>
-                <div class="download">
-                    <a class="primary" href="SarmatDTC.zip?v=2.3.0" download>↓ &nbsp; Скачать расширение</a
-                    ><span>2.3.0 · ZIP · 12 МБ</span>
-                </div>
+                <h1><img src="mark.svg" width="40" height="40" alt="">DTC</h1>
+                <p>Расширение для карты SARMAT</p>
             </div>
-            <figure>
-                <svg viewBox="0 0 500 300" aria-label="Пример точек линейки на карте Сирии">
-                    <g stroke="#47c8c2" fill="#091012" stroke-width="2">
-                        <path d="M120 201L326 85" stroke-dasharray="7 5" />
-                        <circle cx="120" cy="201" r="6" />
-                        <circle cx="326" cy="85" r="6" />
-                        <circle cx="252" cy="207" r="10" stroke="#f5b268" fill="none" />
-                        <path d="M236 207h32M252 191v32" stroke="#f5b268" />
-                    </g>
-                    <g fill="#8cfff7" font-size="14" font-weight="bold">
-                        <text x="135" y="214">RLA</text>
-                        <text x="341" y="87">RLB</text>
-                        <text x="274" y="211" fill="#f5b268">MAP</text>
-                    </g>
+            <a class="primary" href="SarmatDTC.zip?v=2.3.0" download>
+                <svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                    <path d="M10 2v11m-5-5 5 5 5-5M3 13v4h14v-4"/>
                 </svg>
-                <figcaption>Сирия · Пример выбора точек</figcaption>
-            </figure>
-        </section>
-        <div class="columns">
-            <section class="panel">
-                <h2>Установка</h2>
-                <div class="browsers" role="group" aria-label="Браузер">
-                    <button aria-pressed="true">Chrome</button>
-                    <button aria-pressed="false">Edge</button>
-                    <button aria-pressed="false">Firefox</button>
-                </div>
-                <div class="instructions">
-                    <ol>
-                        <li id="prepare">Скачайте расширение и распакуйте ZIP в постоянную папку.</li>
-                        <li>
-                            Вставьте адрес в строку браузера и нажмите Enter
-                            <button id="copy" title="Скопировать адрес">
-                                <code>chrome://extensions</code><span aria-live="polite">Копировать</span>
-                            </button>
-                        </li>
-                        <li id="load">
-                            Включите «Режим разработчика», нажмите «Загрузить распакованное расширение» и
-                            выберите папку с <code>manifest.json</code>.
-                        </li>
-                    </ol>
-                    <p id="tip" hidden>
-                        После перезапуска Firefox загрузите ZIP снова. Для постоянной установки нужна подпись
-                        Mozilla.
-                    </p>
-                </div>
-            </section>
-
-            <section class="panel">
-                <h2>На карте SARMAT</h2>
-                <ol>
-                    <li>Войдите на карту по коду из DCS. Выберите коалицию в игре.</li>
-                    <li>
-                        Щёлкните по карте или используйте линейку. Откройте расширение, выберите ЛА и отметьте
-                        точки.
-                    </li>
-                    <li>
-                        Нажмите «Показать на карте» для проверки точек. Скачайте картридж для своего модуля.
-                    </li>
-                </ol>
-                <button data-help>Импорт в DCS и перенос настроек</button>
-            </section>
+                Скачать ZIP
+            </a>
+            <small>2.3.0 · 12 МБ</small>
         </div>
-        <footer>
-            F-16C · F/A-18C · F-14B(U) · AH-64D · F-15E
-            <a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md">Рельеф · Mapzen</a>
-        </footer>
+        <section class="panel">
+            <h2>Как установить</h2>
+            <div class="browsers" role="group" aria-label="Браузер">
+                <button aria-pressed="true">Chrome</button>
+                <button aria-pressed="false">Edge</button>
+                <button aria-pressed="false">Firefox</button>
+            </div>
+            <ol>
+                <li id="prepare">Распакуйте ZIP в папку, где будет храниться расширение.</li>
+                <li>Откройте в браузере этот адрес
+                    <button id="copy"><code>chrome://extensions</code><span aria-live="polite">Копировать</span></button>
+                </li>
+                <li id="load">Включите «Режим разработчика», нажмите «Загрузить распакованное расширение» и выберите папку с файлом <code>manifest.json</code>.</li>
+            </ol>
+            <p id="tip" hidden>После перезапуска Firefox повторите установку.</p>
+        </section>
     </main>
-    <dialog aria-label="Справка">
-        <header><b>Как получить картридж</b><button aria-label="Закрыть справку">×</button></header>
-        <ol>
-            <li>
-                <h3>Войдите на карту</h3>
-                Откройте
-                <a href="https://baikalprimestudio.com/map.html" target="_blank" rel="noopener">Сирию</a> или
-                <a href="https://baikalprimestudio.com/k/map.html" target="_blank" rel="noopener">Кавказ</a>.
-                Введите код из DCS только на сайте карты и подтвердите свой ник. Выберите сторону в игре.
-            </li>
-            <li>
-                <h3>Скачайте DTC</h3>
-                На вкладке карты нажмите значок расширений и выберите SARMAT DTC. Проверьте коалицию, выберите
-                ЛА и отметьте нужные слои в разделе «Состав картриджа». В «Параметрах» доступны расширенные
-                профили. Для Apache можно выбрать базу вылета. Нажмите «Скачать DTC».
-            </li>
-            <li>
-                <h3>Импортируйте файл в DCS</h3>
-                Для F-15E сохраните SARMAT.json в ModernF15E&#92;Cartridges профиля DCS. Для других модулей
-                сохраните .dtc в <code>Saved Games&#92;DCS&#92;DTC</code> или папку DTC своей установки. В
-                менеджере DTC выбранного модуля нажмите «Импорт» и загрузите картридж перед вылетом.
-            </li>
-        </ol>
-        <details>
-            <summary>Как перенести настройки и ППМ?</summary>
-            <p>
-                В расширении откройте «Перенос настроек» и выберите config.user.lua или резервную копию JSON.
-                Для выгрузки ППМ отметьте «ППМ для DTC for DCS» и сохраните отдельный SARMAT.json в папку
-                соответствующего модуля в Документы&#92;DCS-DTC&#92;Presets. Для F-15E один файл подходит
-                обеим программам.
-            </p>
-        </details>
-        <details>
-            <summary>Какие данные использует расширение?</summary>
-            <p>
-                Карта сама проверяет вход. Расширение получает снимок при открытии или нажатии «Обновить» и
-                собирает файл локально. Ник, код и cookie не передаются на GitHub. Разрешения activeTab и
-                scripting нужны для работы с открытой картой по нажатию на значок.
-            </p>
-            <p>
-                Без наземных групп остаются фронт и точки объектов. Каждый модуль использует свои форматы и
-                лимиты. При ошибке входа или связи скачивание недоступно. Высоты приблизительные, Bullseye
-                миссии недоступен.
-            </p>
-        </details>
-
-        <footer>
-            <a href="https://github.com/deissh/sarmat-dtc-generator/tree/main/src">Исходный код</a
-            ><a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md">Рельеф · Mapzen</a>
-        </footer>
-    </dialog>
+</body>
 </html>

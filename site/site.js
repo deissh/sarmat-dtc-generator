@@ -13,7 +13,7 @@ function select(button) {
     feedback.textContent = 'Копировать';
     get('tip').hidden = !firefox;
     get('prepare').textContent = firefox
-        ? 'Скачайте ZIP для Firefox 128 или новее. Не распаковывайте архив.'
+        ? 'Убедитесь, что у вас Firefox 128 или новее. ZIP распаковывать не нужно.'
         : prepare;
     if (firefox)
         get('load').textContent = 'Нажмите «Загрузить временное дополнение» и выберите скачанный ZIP.';
@@ -35,7 +35,3 @@ get('copy').onclick = async () => {
     clearTimeout(timer);
     timer = setTimeout(() => (feedback.textContent = 'Копировать'), 2400);
 };
-
-const help = document.querySelector('dialog');
-document.querySelector('[data-help]').onclick = () => help.showModal();
-help.querySelector('button').onclick = () => help.close();
