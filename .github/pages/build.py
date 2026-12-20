@@ -1,4 +1,5 @@
 """Build the static catalogue with the mod's Lua 5.1 code."""
+import gzip
 import io
 import json
 import math
@@ -7,7 +8,7 @@ import time
 from concurrent.futures import ThreadPoolExecutor
 from functools import lru_cache
 from pathlib import Path
-from urllib.request import urlopen
+from urllib.request import Request, urlopen
 
 from lupa.lua51 import LuaRuntime, lua_type
 from PIL import Image
@@ -23,14 +24,16 @@ MAPS = {'Syria': ('data', 39, 282801, -3879866),
 
 
 def fetch(url):
-    for attempt in range(3):
+    request = Request(url, headers={"Accept-Encoding": "gzip"})
+    for attempt in range(2):
         try:
-            with urlopen(url, timeout=12) as response:
-                return response.read()
-        except OSError:
-            if attempt == 2:
-                raise
-            time.sleep(1 + attempt)
+            with urlopen(request, timeout=8) as response:
+                body = response.read()
+                return gzip.decompress(body) if response.headers.get('Content-Encoding') == 'gzip' else body
+        except (OSError, EOFError) as exc:
+            if attempt:
+                raise OSError(str(exc)) from exc
+            time.sleep(1)
 
 
 def unpack(value):
@@ -160,19 +163,24 @@ def main():
     dest = Path('public')
     shutil.copytree(HERE / 'site', dest)
     catalogue = {}
-    for name, (folder, *_) in MAPS.items():
-        try:
+    # Fetch all four feeds concurrently. Keep generation sequential to bound tile traffic.
+    with ThreadPoolExecutor(4) as pool:
+        feeds = {}
+        for name, (folder, *_) in MAPS.items():
             url = f'https://baikalprimestudio.com/{folder}/'
-            status = json.loads(fetch(url + 'status.json'))
+            feeds[name] = (pool.submit(fetch, url + 'status.json'), pool.submit(fetch, url + 'units.json'))
+        for name, (status_job, units_job) in feeds.items():
             try:
-                units = json.loads(fetch(url + 'units.json'))
-            except (OSError, ValueError) as exc:
-                print(f'::warning::{name} using front and objectives only: {exc}')
-                units = {}
-            catalogue[name] = generate(name, status, units, dest)
-            print(name, len(catalogue[name]['files']), 'files')
-        except (OSError, ValueError, KeyError, TypeError) as exc:
-            print(f'::warning::{name} unavailable: {exc}')
+                status = json.loads(status_job.result())
+                try:
+                    units = json.loads(units_job.result())
+                except (OSError, ValueError) as exc:
+                    print(f'::warning::{name} using front and objectives only: {exc}')
+                    units = {}
+                catalogue[name] = generate(name, status, units, dest)
+                print(name, len(catalogue[name]['files']), 'files')
+            except (OSError, ValueError, KeyError, TypeError) as exc:
+                print(f'::warning::{name} unavailable: {exc}')
     if not catalogue:
         raise RuntimeError('No maps available')
     (dest / 'catalogue.json').write_text(json.dumps(catalogue))

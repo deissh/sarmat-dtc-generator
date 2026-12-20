@@ -9,21 +9,23 @@ let catalogue = {};
 let selected;
 let loading = false;
 let failed = false;
+const interval = 3 * 3600;
+const maxAge = interval + 30 * 60; // Allow for delays in the Actions queue.
 const current = () => catalogue[$('map').value];
 const age = () => Date.now() / 1000 - current()?.time;
 
 function status() {
     const message = $('status');
-    const stale = age() > 10800;
-    message.classList.toggle('warn', failed || stale || !current() || age() > 600);
+    const stale = age() > maxAge;
+    message.classList.toggle('warn', failed || stale || !current() || age() > interval);
     $('download').disabled = loading || !selected || stale || failed;
     if (loading) message.textContent = 'Загрузка данных карты…';
     else if (failed) message.textContent = 'Не удалось загрузить каталог. Повторите обновление.';
     else if (!selected) message.textContent = 'Данные этой карты недоступны. Выберите другую карту.';
     else {
         const time = new Date(current().time * 1000).toLocaleString('ru-RU');
-        message.textContent = 'Снимок карты от ' + time + (stale ? ' · Старше 3 часов, скачивание приостановлено'
-            : age() > 600 ? ' · Старше 10 минут' : '');
+        message.textContent = 'Снимок карты от ' + time + (stale ? ' · Старше 3 ч 30 мин, скачивание приостановлено'
+            : age() > interval ? ' · Старше 3 часов, ожидается обновление' : '');
     }
 }
 
@@ -90,7 +92,7 @@ $('download').onclick = async () => {
         if (dtc.type !== file.type || dtc.data.type !== file.type || dtc.data.terrain !== $('map').value) {
             throw Error('Unexpected DTC');
         }
-        if (file !== selected || age() > 10800) return;
+        if (file !== selected || age() > maxAge) return;
         const link = document.createElement('a');
         link.href = URL.createObjectURL(blob);
         link.download = file.path.split('/').pop();
