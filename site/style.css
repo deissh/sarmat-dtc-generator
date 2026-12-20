@@ -5,19 +5,24 @@ aside img, aside button img { width: 42px }
 aside button:hover, aside a:hover { background: navy; outline: 1px dotted white }
 main { width: min(884px,100%); min-width: 0 }
 .wizard { display: grid; grid-template-columns: 31% 1fr; gap: 24px; padding: 20px }
-.plot { min-height: 380px }
+.plot { min-height: 380px; position: relative; background: url(win95/sky.svg) center/100% 100%; box-shadow: var(--down); overflow: hidden }
+.plot img { width: 94%; position: absolute; left: 3%; top: 50%; transform: translateY(-50%) scaleX(-1); filter: drop-shadow(1px 2px 0 #131e56) }
+main.window { font-size: 15px; filter: drop-shadow(2px 2px 0 #0005) }
+#model { font: bold 11px "Pixelated MS Sans Serif", Arial }
+#menu { z-index: 3 }
+dialog { overflow-wrap: anywhere }
 .wordmark { text-align: center; color: white; font: italic 900 clamp(23px,3vw,34px) Arial; letter-spacing: -2px; text-shadow: 2px 2px navy; padding-top: 28px }
 .wordmark b { font-weight: 400 }
 figcaption { position: absolute; bottom: 14px; width: 100%; display: flex; align-items: center; justify-content: space-between; padding: 0 12px; font-size: 14px; color: white; text-shadow: 1px 1px navy }
-figcaption button { width: 28px; height: 26px; padding: 0; color: black; font-size: 12px }
+figcaption button { min-width: 0; width: 28px; height: 26px; padding: 0; color: black; font-size: 12px }
 section { min-width: 0 }
-h1 { font-size: 26px; letter-spacing: -.6px; line-height: 1.2; margin: 2px 0 12px }
+h1 { font-size: 24px; letter-spacing: -.6px; line-height: 1.2; margin: 2px 0 12px }
 h2 { font-size: 16px; margin: 22px 0 14px }
 .browsers { display: flex; align-items: end; padding-left: 2px }
 .browsers button { padding: 6px 20px; border-radius: 4px 4px 0 0; box-shadow: inset 1px 1px white, inset -1px 0 black, inset -2px 0 gray }
 .browsers button[aria-pressed=true] { padding-top: 9px; position: relative; font-weight: bold }
 .browsers button[aria-pressed=true]::after { content: ''; background: silver; position: absolute; inset: 100% 2px -3px 1px }
-.instructions { box-shadow: var(--up); padding: 16px 18px; font-size: 15px }
+.instructions { padding: 16px 18px; font-size: 15px }
 ol { padding-left: 20px; margin: 0 }
 li + li { margin-top: 12px }
 #copy { width: 100%; display: flex; padding: 0; margin-top: 7px; box-shadow: none; text-align: left }
@@ -43,7 +48,11 @@ time { margin-left: auto; box-shadow: var(--groove); padding: 6px 16px; font-siz
     body:has(main:not([hidden])) aside { display: none }
 }
 @media(max-width:810px) {
-    body { padding: 10px 6px 56px; font-size: 15px }
+    body { padding: 10px 0 0; grid-template-rows: 1fr auto; gap: 12px; font-size: 15px }
+    main { width: calc(100% - 12px) }
+    .taskbar { position: static; grid-row: 2; width: 100% }
+    #menu { position: absolute; bottom: 44px }
+    body { position: relative }
     .wizard { display: block; padding: 12px }
     .plot { min-height: 150px; margin-bottom: 14px }
     .plot img { width: 180px; left: 50%; transform: translate(-50%,-66%) scaleX(-1) }
@@ -59,8 +68,8 @@ time { margin-left: auto; box-shadow: var(--groove); padding: 6px 16px; font-siz
     footer .primary { width: 100% }
     footer button { font-size: 14px; padding-inline: 8px }
     time { padding: 6px }
-    #task { width: auto }
-    .taskbar { gap: 5px }
+    #task { width: auto; min-width: 0 }
+    .taskbar { gap: 5px; white-space: nowrap }
 }
 figcaption button::after { content: ''; border: solid transparent; border-width: 6px 0 6px 8px; border-left-color: black }
 #prev::after { transform: rotate(180deg) }

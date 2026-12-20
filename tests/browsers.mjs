@@ -19,6 +19,7 @@ const mime = {
     png: 'image/png',
     svg: 'image/svg+xml',
     woff: 'font/woff',
+    woff2: 'font/woff2',
 };
 for (const engine of [chromium, firefox]) {
     const browser = await engine.launch({
@@ -26,6 +27,10 @@ for (const engine of [chromium, firefox]) {
     });
     try {
         const page = await browser.newPage({ viewport: { width: 720, height: 600 } });
+        const violations = [];
+        page.on('console', (msg) => {
+            if (/content.security.policy/i.test(msg.text())) violations.push(msg.text());
+        });
         await page.route('**/*', (route) => {
             const { origin, pathname } = new URL(route.request().url());
             if (origin === 'https://baikalprimestudio.com')
@@ -57,6 +62,8 @@ for (const engine of [chromium, firefox]) {
         const tabs = page.getByRole('tab');
         assert.equal(await tabs.count(), 5);
         assert.equal(await tabs.locator('img').count(), 0);
+        assert.match(await page.locator('header.title-bar').first().evaluate((el) => getComputedStyle(el).backgroundImage), /linear-gradient/);
+        assert.deepEqual(violations, []);
         await tabs.first().press('ArrowLeft');
         assert.equal(await page.getByRole('tab', { selected: true }).innerText(), 'F-15E Strike Eagle');
         await tabs.last().press('ArrowRight');

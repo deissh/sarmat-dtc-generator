@@ -11,6 +11,7 @@
         "test:browsers": "node tests/browsers.mjs"
     },
     "dependencies": {
+        "98.css": "0.1.21",
         "luaparse": "0.3.1",
         "proj4": "2.23.0"
     },

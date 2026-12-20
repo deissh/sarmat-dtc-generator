@@ -1,7 +1,9 @@
 body { margin: 6vh auto; width: min(720px, 95%); font-size: 15px }
 section { padding: 14px }
-fieldset { margin: 0 0 12px; border: 2px groove white; padding: 14px }
+fieldset { margin: 0 0 12px;  padding: 14px }
 p { margin: 8px 0 12px }
 button { margin: 4px 0 }
 #result { box-shadow: var(--groove); padding: 8px; color: navy }
-fieldset label {display:block; margin-bottom:8px}
+fieldset label { display: flex; gap: 8px; align-items: center; margin-bottom: 8px; cursor: pointer }
+input[type=file] { max-width: 100% }
+section { overflow-wrap: anywhere }

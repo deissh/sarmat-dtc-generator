@@ -1,31 +1,57 @@
 :root {
-    font: 16px/1.35 Tahoma, Arial, sans-serif;
-    color: black;
-    background: #008080;
-    --face: #c0c0c0;
-    --up: inset -1px -1px #000, inset 1px 1px #fff, inset -2px -2px #808080, inset 2px 2px #dfdfdf;
-    --down: inset -1px -1px white, inset 1px 1px #808080, inset -2px -2px #dfdfdf, inset 2px 2px black;
-    --groove: inset -1px -1px white, inset 1px 1px #808080;
+    --up: inset -1px -1px #0a0a0a, inset 1px 1px white, inset -2px -2px gray, inset 2px 2px #dfdfdf;
+    --down: inset -1px -1px white, inset 1px 1px gray, inset -2px -2px #dfdfdf, inset 2px 2px #0a0a0a;
+    --groove: inset -1px -1px white, inset 1px 1px gray;
+    background: #3a6ea5;
 }
 * { box-sizing: border-box }
 body, h1, h2, h3, p, figure { margin: 0 }
-a { color: #000080 }
-button, select, .button { border: 0; border-radius: 0; font: inherit; color: inherit; cursor: pointer }
-button, .button, .window, dialog { background: var(--face); box-shadow: var(--up) }
-button, .button { padding: 7px 16px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; text-decoration: none }
-button:active:enabled, .button:active { box-shadow: var(--down) }
-button:disabled { color: #777; text-shadow: 1px 1px white; cursor: default }
-:focus-visible { outline: 1px dotted black; outline-offset: -5px }
-a:not(.button):focus-visible, input:focus-visible { outline-offset: 2px }
-.window, dialog { padding: 4px }
-.title { display: flex; align-items: center; gap: 6px; background: navy; color: white; padding: 4px 5px; font-weight: bold; font-size: 15px }
-.title img, .button img, button img { width: 20px }
-.title button { margin-left: auto; color: black; width: 23px; height: 22px; padding: 0; font: bold 16px Arial }
-.title button + button { margin-left: -4px }
-.primary { outline: 1px solid black; font-weight: bold }
-.primary:focus-visible { text-decoration: underline }
-.plot { position: relative; background: url(sky.svg) center/100% 100%; box-shadow: var(--down); overflow: hidden }
-.plot img { width: 94%; position: absolute; left: 3%; top: 50%; transform: translateY(-50%) scaleX(-1); filter: drop-shadow(1px 2px 0 #131e56) }
+body, .window, .title-bar, button, input, label, legend, select, option, .status-bar-field {
+    font: 14px/1.35 Tahoma, Arial, sans-serif;
+    -webkit-font-smoothing: auto;
+    color: #111;
+}
+button, .button {
+    cursor: pointer;
+    padding: 5px 14px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    text-decoration: none;
+    text-shadow: none;
+}
+:where(button):active { translate: 1px 1px }
+button:disabled { cursor: default; color: gray }
+.button { box-shadow: var(--up); color: black }
+.button:active { box-shadow: var(--down) }
+.primary { font-weight: bold }
+.button.primary { outline: 1px solid black }
+.title-bar { padding: 3px 4px }
+.title-bar-text { display: flex; align-items: center; gap: 6px; margin-right: 4px }
+.title-bar-controls { gap: 2px }
+.title-bar-controls button { width: 19px; height: 18px }
+
+.title img, .button img, button img { width: 18px }
+:focus-visible { outline: 1px dotted black; outline-offset: 1px }
+button:focus-visible, .button:focus-visible { outline-offset: -5px }
+select { height: 28px; padding: 3px 25px 3px 7px; min-width: 0; cursor: pointer }
+/* Wrapped labels keep the entire row clickable, including dynamic settings. */
+input[type=checkbox] {
+    position: static;
+    opacity: 1;
+    width: 14px;
+    height: 14px;
+    flex: none;
+    background: white center no-repeat;
+    box-shadow: var(--down);
+    cursor: inherit;
+}
+input[type=checkbox]:checked { background-image: url(checkmark.svg) }
+input[type=checkbox]:disabled { background-color: silver }
+input[type=checkbox]:focus-visible { outline-offset: 2px }
+fieldset { margin: 0; min-width: 0 }
+legend { padding: 0 5px }
 summary { cursor: pointer }
 details p { margin-top: 10px }
 [hidden] { display: none !important }

@@ -3,6 +3,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>SARMAT · Генератор DTC для DCS World</title>
+<link rel="stylesheet" href="win95/98.css">
 <link rel="stylesheet" href="./win95/ui.css">
 <link rel="stylesheet" href="./style.css">
 <script defer src="./dtc.js"></script>
@@ -12,21 +13,24 @@
 <script defer src="./app.js"></script>
 <script defer src="./settings.js"></script>
 <body class="window">
-<header class="title"><img src="win95/disk.svg" alt="">SARMAT DTC — Создание картриджа<button id="help" aria-label="Справка">?</button></header>
-<nav>Открыть карту
+<header class="title title-bar">
+        <div class="title-bar-text"><img src="win95/disk.svg" alt="">SARMAT DTC — Создание картриджа</div>
+        <div class="title-bar-controls"><button class="help" id="help" aria-label="Справка"></button></div>
+    </header>
+<nav><span>Открыть карту</span>
         <a href="https://baikalprimestudio.com/map.html" target="_blank" rel="noopener">Сирия</a>
         <a href="https://baikalprimestudio.com/k/map.html" target="_blank" rel="noopener">Кавказ</a>
         <a href="profiles.html" target="_blank" rel="noopener">Перенос настроек</a>
     </nav>
 <main>
-    <section class="source">
-        <div><b id="map">Карта SARMAT</b> <small id="code"></small>
+    <section class="source status-bar">
+        <div class="status-bar-field"><b id="map">Карта SARMAT</b> <small id="code"></small>
             <p id="status" role="status">Загрузка данных карты…</p>
         </div>
         <button id="refresh">Обновить</button>
     </section>
     <div id="planes" role="tablist" aria-label="Тип ЛА"></div>
-    <section id="module" role="tabpanel">
+    <section class="window" id="module" role="tabpanel">
         <fieldset id="export">
             <legend>Состав картриджа</legend>
             <p id="profile"></p>
@@ -37,7 +41,7 @@
         </fieldset>
         <fieldset class="summary">
             <legend>Сводка DTC</legend>
-            <dl id="stats" aria-live="polite"></dl>
+            <dl class="sunken-panel" id="stats" aria-live="polite"></dl>
             <p id="legend">Точки линий считаются отдельно.</p>
         </fieldset>
     </section>
@@ -47,17 +51,20 @@
     </div>
     <p id="notice"></p>
     <div class="save">
-        <button class="primary" id="download" disabled><img src="win95/disk.svg" alt=""><span id="downloadLabel">Скачать DTC</span></button>
-        <span id="filename"></span>
+        <button class="primary default" id="download" disabled><img src="win95/disk.svg" alt=""><span id="downloadLabel">Скачать DTC</span></button>
+        <span class="status-bar-field" id="filename"></span>
     </div>
-<dialog id="settings" aria-labelledby="heading">
-    <header class="title"><span id="heading"></span><button id="cancel" aria-label="Закрыть">×</button></header>
+<dialog class="window" id="settings" aria-labelledby="heading">
+    <header class="title title-bar">
+        <div class="title-bar-text"><span id="heading"></span></div>
+        <div class="title-bar-controls"><button class="close" id="cancel" aria-label="Закрыть"></button></div>
+    </header>
     <form id="config">
         <label id="toggle"><input id="advanced" type="checkbox"> Расширенный профиль</label>
         <p id="info"></p>
         <label>Раздел <select id="section"></select></label>
         <div id="fields"></div>
-        <div class="actions"><button type="button" id="defaults">Сбросить поля</button><button type="submit" class="primary">Применить</button></div>
+        <div class="actions"><button type="button" id="defaults">Сбросить поля</button><button type="submit" class="primary default">Применить</button></div>
     </form>
 </dialog>
 <details><summary>Как загрузить картридж в DCS?</summary>
