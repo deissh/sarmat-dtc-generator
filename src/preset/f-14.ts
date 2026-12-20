@@ -1,3 +1,5 @@
+import { chain } from '../geometry.ts';
+import { num } from './settings.ts';
 import { type Preset, sectors, threats, type Options } from './common.ts';
 import { type Point, xy, ranked, simplify } from '../geometry.ts';
 import { type Situation, rings, upper } from '../map.ts';
@@ -7,13 +9,21 @@ function tomcat(s: Situation, options: Options) {
         const { lat, lng, height } = s.coords(p.x, p.z);
         return { ...xy(p), lat, lon: lng, elev: Math.round(Math.round(height) * 3.28084) };
     }
-    const sectors = [s.red, s.blue].flatMap((sec) =>
-        sec ? [{ closed: true, points: simplify(sec.ring, 8).map(point) }] : [],
-    );
+    const sectors = options.advanced
+        ? []
+        : [s.red, s.blue].flatMap((sec) =>
+              sec ? [{ closed: true, points: simplify(sec.ring, 8).map(point) }] : [],
+          );
     const refs = sectors.reduce((n, l) => n + l.points.length, 0);
     const front = simplify(s.front, Math.min(9, 20 - refs)).map(point);
-    const lines = [{ closed: false, points: front }, ...sectors];
-    const linePoints = refs + front.length;
+    const c = options.settings!;
+    const lines = options.advanced
+        ? chain(s.front, Math.min(+c.LINES, Math.floor(20 / +c.LINE_PTS)), +c.LINE_PTS).map((seg) => ({
+              closed: false,
+              points: seg.map(point),
+          }))
+        : [{ closed: false, points: front }, ...sectors];
+    const linePoints = lines.reduce((n, l) => n + l.points.length, 0);
     const candidates = [...s.objectives.map((o) => ({ ...o, key: o.code })), ...rings(s, 100, 50, 50).list];
     const visible = candidates.filter((p) => !p.friendly || options.friendlyPoints !== false);
     const chosen = ranked(visible, (p) => s.depth(p) * (p.friendly ? 3 : 1)).slice(0, 50 - linePoints);
@@ -43,6 +53,25 @@ function tomcat(s: Situation, options: Options) {
 }
 
 export const f14: Preset = {
+    firstWaypoint: 51,
+    waypointSource(map) {
+        const bases = [...map.objectives.filter((p) => p.kind === 'Airfield'), ...map.farps];
+        return ranked(
+            bases.filter((p) => p.friendly),
+            map.depth,
+        )
+            .slice(0, 49)
+            .map((p) => ({ ...p, name: p.label }));
+    },
+    app: 'F14BU',
+    settings: {
+        'План NAV · до 20 точек линий': {
+            LINES: num('Линии фронта', 2, 1, 4),
+            LINE_PTS: num('Точки на линию', 9, 2, 9),
+        },
+    },
+    description: 'План NAV · цепочка линий фронта',
+    omit: ['sectors'],
     name: 'F-14B(U)',
     model: 'Tomcat',
     options: {

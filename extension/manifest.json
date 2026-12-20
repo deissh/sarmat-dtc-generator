@@ -2,11 +2,12 @@
     "manifest_version": 3,
     "name": "SARMAT DTC",
     "description": "Создание картриджа DCS World из доступных пилоту данных открытой карты SARMAT.",
-    "version": "2.1.1",
+    "version": "2.2.0",
     "permissions": [
         "activeTab",
         "scripting"
     ],
+    "options_ui": { "page": "profiles.html", "open_in_tab": true },
     "action": {
         "default_popup": "popup.html",
         "default_title": "Создать SARMAT DTC"

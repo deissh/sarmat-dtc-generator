@@ -62,8 +62,21 @@ function showOptions() {
         if (selected) $('module').setAttribute('aria-labelledby', tab.id);
     }
     $('spawn').hidden = !preset.base || !snapshot;
+    const modern = !!preset.json;
+    const options = preferences[type] ?? {};
+    $('folder').textContent = preset.app;
+    $('secondary').hidden = modern;
+    $('wp').checked = !!options.waypoints;
+    $('downloadLabel').textContent = modern ? 'Скачать JSON' : 'Скачать DTC';
+    $('legend').textContent = modern ? 'Линии включают полигоны SIT.' : 'Точки линий считаются отдельно.';
+    $('profile').textContent = modern
+        ? 'Modern F-15E и DTC for DCS используют один файл SARMAT.json. В параметрах задайте маршруты A, B и C, рисунки SIT, дисплеи пилота и WSO.'
+        : options.advanced
+          ? preset.description
+          : 'Стандартный профиль · фронт включён';
     $('options').replaceChildren();
     for (const [key, { label: text }] of Object.entries(preset.options)) {
+        if (options.advanced && preset.omit?.includes(key)) continue;
         const label = document.createElement('label');
         const input = document.createElement('input');
         input.type = 'checkbox';
@@ -95,11 +108,11 @@ $('reset').onclick = () => {
     delete preferences[preferences.type];
     if (DTC.presets[preferences.type].base) $('base').value = '';
     savePreferences();
-    updateAvailability();
+    showOptions();
     render();
 };
 
-let snapshot, cartridge;
+let snapshot, cartridge, lastLanding;
 let revision = 0;
 function message(text, warning = false) {
     $('status').textContent = text;
@@ -120,6 +133,8 @@ function showSummary({ points, lines, details }) {
 function clear() {
     cartridge = null;
     $('download').disabled = true;
+    $('extra').disabled = true;
+    $('extra').textContent = 'Скачать JSON';
     $('filename').textContent = $('notice').textContent = '';
     $('stats').replaceChildren();
 }
@@ -140,6 +155,9 @@ async function render() {
         cartridge = result;
         $('filename').textContent = result.file;
         showSummary(result.summary);
+        $('extra').disabled = !result.extra;
+        if ($('wp').checked)
+            $('extra').textContent = result.extra ? 'ППМ (' + result.extra.count + ') · JSON' : 'Нет ППМ';
         if (result.missing) $('notice').textContent = 'Для точек вне модели рельефа указана высота 0 м.';
         const time = new Date(snapshot.status.syncedAt * 1000).toLocaleTimeString('ru-RU');
         const count = snapshot.groups.length;
@@ -157,7 +175,9 @@ async function render() {
     }
 }
 
-async function refresh() {
+async function refresh(landing) {
+    if ($('refresh').disabled) return;
+    const previous = snapshot;
     ++revision;
     snapshot = null;
     clear();
@@ -165,6 +185,7 @@ async function refresh() {
     $('code').textContent = '';
     $('map').textContent = 'Карта SARMAT';
     $('spawn').hidden = true;
+    $('base').disabled = true;
     updateAvailability();
     $('base').replaceChildren(new Option('Без привязки к базе', ''));
     message('Загрузка данных карты…');
@@ -187,9 +208,15 @@ async function refresh() {
         $('code').style.color = blue ? '#000080' : '#900000';
         result.status.objectives.forEach((o, index) => {
             if (o.owner === result.side && ['Airfield', 'FARP', 'FOB'].includes(o.kind)) {
-                $('base').add(new Option(o.kind + ' · ' + o.name, index));
+                const selected =
+                    previous?.side === result.side &&
+                    previous?.status.theatre === result.status.theatre &&
+                    landing?.name === o.name &&
+                    landing?.kind === o.kind;
+                $('base').add(new Option(o.kind + ' · ' + o.name, index, false, selected));
             }
         });
+        $('base').disabled = false;
         snapshot = result;
         showOptions();
         await render();
@@ -199,23 +226,53 @@ async function refresh() {
         $('refresh').disabled = false;
     }
 }
-$('download').onclick = () => {
+async function download(output) {
     if (!cartridge || expired()) {
         clear();
         return message('Обновите снимок карты.', true);
     }
+    if (!output) return;
+    if (preferences.saveAs && window.showSaveFilePicker) {
+        try {
+            const handle = await window.showSaveFilePicker({ suggestedName: output.file });
+            if (expired() || (output !== cartridge && output !== cartridge?.extra)) {
+                return message('Снимок или параметры изменились. Повторите сохранение.', true);
+            }
+            const writer = await handle.createWritable();
+            await writer.write(output.json);
+            await writer.close();
+            return;
+        } catch (error) {
+            if (error.name === 'AbortError') return;
+            message('Выбор файла недоступен. Используется обычная загрузка.', true);
+        }
+    }
     const link = document.createElement('a');
-    link.href = URL.createObjectURL(new Blob([cartridge.json], { type: 'application/octet-stream' }));
-    link.download = cartridge.file;
+    link.href = URL.createObjectURL(new Blob([output.json], { type: 'application/octet-stream' }));
+    link.download = output.file;
     document.body.append(link);
     link.click();
     link.remove();
     setTimeout(() => URL.revokeObjectURL(link.href), 30000);
+}
+$('download').onclick = () => download(cartridge);
+$('extra').onclick = () => download(cartridge?.extra);
+$('wp').onchange = () => {
+    (preferences[preferences.type] ??= {}).waypoints = $('wp').checked;
+    savePreferences();
+    render();
 };
-$('refresh').onclick = refresh;
+$('refresh').onclick = () => refresh();
 initPlanes();
 showOptions();
-$('base').onchange = render;
+$('base').onchange = () => {
+    const base = snapshot?.status.objectives[$('base').value];
+    if (!base || !preferences.landingRefresh) return render();
+    const key = JSON.stringify([snapshot.status.theatre, snapshot.side, base.kind, base.name]);
+    if (lastLanding?.key === key && Date.now() - lastLanding.time < 15000) return render();
+    lastLanding = { key, time: Date.now() };
+    refresh(base);
+};
 refresh();
 $('help').onclick = () => {
     const details = document.querySelector('details');

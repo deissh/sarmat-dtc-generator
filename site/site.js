@@ -4,6 +4,7 @@ const aircraft = [
     ['hornet', 'F/A-18C HORNET'],
     ['tomcat', 'F-14B(U) TOMCAT'],
     ['apache', 'AH-64D APACHE'],
+    ['eagle', 'F-15E STRIKE EAGLE'],
 ];
 let index = 0;
 function switchPlane(step) {

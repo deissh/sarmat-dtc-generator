@@ -1,5 +1,16 @@
 import catalog from './catalog.json' with { type: 'json' };
-import { type Point, valid, equal, distance, ranked, toLine, segment, inside, close } from './geometry.ts';
+import {
+    type Point,
+    valid,
+    equal,
+    distance,
+    ranked,
+    toLine,
+    segment,
+    crosses,
+    inside,
+    close,
+} from './geometry.ts';
 
 type Side = 'blue' | 'red';
 type Owned = Point & { owner: Side; kind: string; name: string; main?: boolean };
@@ -16,6 +27,7 @@ export interface Snapshot {
         geo?: { sectors?: { owner: Side; name: string; ring: number[][] }[] };
         live?: { flights?: Flight[] };
         strong?: Site[];
+        depots3?: (Point & { side: Side; alive: number; label: string; fog?: Side })[];
     };
 }
 export type Coordinates = (x: number, z: number) => { lat: number; lng: number; height: number };
@@ -210,6 +222,14 @@ export function situation({ status, side, groups: raw }: Snapshot, coords: Coord
     const height = (p: Point) => Math.round(coords(p.x, p.z).height);
     return {
         front,
+        sectors,
+        activeSectors: sectors.filter((sec) => crosses(front, sec.ring)),
+        posts: (groups.length ? (status.strong ?? []) : [])
+            .filter((p) => valid(p) && validSide(p.side) && !p.dead && p.fog !== side && /^OP/.test(p.kind))
+            .map((p) => ({ ...p, friendly: p.side === side })),
+        depots: (groups.length ? (status.depots3 ?? []) : [])
+            .filter((p) => valid(p) && validSide(p.side) && p.alive > 0 && p.fog !== side)
+            .map((p) => ({ ...p, name: p.label, friendly: p.side === side })),
         side,
         groups,
         airDefence: groups.filter((g) => g.ad),
@@ -230,12 +250,19 @@ export type Situation = ReturnType<typeof situation>;
 type Definition = typeof catalog.threats.SAM;
 export const definitions: Record<string, Definition> = catalog.threats;
 type Ring = Point & Definition & { key: string; friendly: boolean };
-export function rings(s: Situation, limit: number, ownLimit: number, enemyLimit = limit) {
+export function rings(
+    s: Situation,
+    limit: number,
+    ownLimit: number,
+    enemyLimit = limit,
+    minRange = 6000,
+    dedup = 5000,
+) {
     const candidates: Ring[] = [];
     for (const p of [...s.airDefence, ...s.sites]) {
         if (!p.ad) continue;
         const def = definitions[p.ad];
-        if (!def || (p.friendly ? !Object.hasOwn(catalog.longRange[s.side], p.ad) : def.range < 6000))
+        if (!def || (p.friendly ? !Object.hasOwn(catalog.longRange[s.side], p.ad) : def.range < minRange))
             continue;
         candidates.push({ ...def, x: p.x, z: p.z, key: p.ad, friendly: p.friendly });
     }
@@ -243,7 +270,7 @@ export function rings(s: Situation, limit: number, ownLimit: number, enemyLimit 
         enemy: Ring[] = [];
     for (const p of ranked(candidates, (t) => s.depth(t) - t.range)) {
         const set = p.friendly ? own : enemy;
-        if (!set.some((t) => t.key === p.key && distance(p, t) < 5000)) set.push(p);
+        if (!set.some((t) => t.key === p.key && distance(p, t) < dedup)) set.push(p);
     }
     const friends = own.slice(0, ownLimit).map((t) => ({ ...t, text: ('F' + t.text).slice(0, 3) }));
     const threats = enemy.slice(0, Math.min(enemyLimit, limit - friends.length));

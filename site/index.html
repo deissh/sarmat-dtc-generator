@@ -9,7 +9,7 @@
 <script defer src="site.js"></script>
 <aside>
     <button id="open"><img src="pc.svg" alt="">SARMAT DTC</button>
-    <a href="SarmatDTC.zip?v=2.1.1" download><img src="win95/disk.svg" alt="">SarmatDTC.zip</a>
+    <a href="SarmatDTC.zip?v=2.2.0" download><img src="win95/disk.svg" alt="">SarmatDTC.zip</a>
     <button data-help><img src="help.svg" alt="">Справка</button>
 </aside>
 <main class="window">
@@ -52,9 +52,9 @@
         </section>
     </div>
     <footer>
-        <span>Версия 2.1.1 · ZIP · 12 МБ</span>
+        <span>Версия 2.2.0 · ZIP · 12 МБ</span>
         <button data-help>Как получить DTC?</button>
-        <a class="button primary" href="SarmatDTC.zip?v=2.1.1" download><img src="win95/disk.svg" alt="">Скачать расширение</a>
+        <a class="button primary" href="SarmatDTC.zip?v=2.2.0" download><img src="win95/disk.svg" alt="">Скачать расширение</a>
     </footer>
 </main>
 <dialog aria-label="Справка">
@@ -63,10 +63,11 @@
 <li><h3>Войдите на карту</h3>
 Откройте <a href="https://baikalprimestudio.com/map.html" target="_blank" rel="noopener">Сирию</a> или <a href="https://baikalprimestudio.com/k/map.html" target="_blank" rel="noopener">Кавказ</a>. Введите код из DCS только на сайте карты и подтвердите свой ник. Выберите сторону в игре.</li>
 <li><h3>Скачайте DTC</h3>
-На вкладке карты нажмите значок расширений и выберите SARMAT DTC. Проверьте коалицию, выберите ЛА и отметьте нужные слои в разделе «Состав картриджа». Для Apache можно выбрать базу вылета. Нажмите «Скачать DTC».</li>
+На вкладке карты нажмите значок расширений и выберите SARMAT DTC. Проверьте коалицию, выберите ЛА и отметьте нужные слои в разделе «Состав картриджа». В «Параметрах» доступны расширенные профили. Для Apache можно выбрать базу вылета. Нажмите «Скачать DTC».</li>
 <li><h3>Импортируйте файл в DCS</h3>
-Сохраните файл в <code>Saved Games&#92;DCS&#92;DTC</code> или папку DTC своей установки. В менеджере DTC выбранного модуля нажмите «Импорт» и загрузите картридж перед вылетом.</li>
+Для F-15E сохраните SARMAT.json в ModernF15E&#92;Cartridges профиля DCS. Для других модулей сохраните .dtc в <code>Saved Games&#92;DCS&#92;DTC</code> или папку DTC своей установки. В менеджере DTC выбранного модуля нажмите «Импорт» и загрузите картридж перед вылетом.</li>
 </ol>
+<details><summary>Как перенести настройки и ППМ?</summary><p>В расширении откройте «Перенос настроек» и выберите config.user.lua или резервную копию JSON. Для выгрузки ППМ отметьте «ППМ для DTC for DCS» и сохраните отдельный SARMAT.json в папку соответствующего модуля в Документы&#92;DCS-DTC&#92;Presets. Для F-15E один файл подходит обеим программам.</p></details>
 <details><summary>Какие данные использует расширение?</summary><p>Карта сама проверяет вход. Расширение получает снимок при открытии или нажатии «Обновить» и собирает файл локально. Ник, код и cookie не передаются на GitHub. Разрешения activeTab и scripting нужны для работы с открытой картой по нажатию на значок.</p>
 <p>Без наземных групп остаются фронт и точки объектов. Каждый модуль использует свои форматы и лимиты. При ошибке входа или связи скачивание недоступно. Высоты приблизительные, Bullseye миссии недоступен.</p></details>
 

@@ -10,11 +10,13 @@
 <script defer src="./generator.js"></script>
 <script defer src="./map.js"></script>
 <script defer src="./app.js"></script>
+<script defer src="./settings.js"></script>
 <body class="window">
 <header class="title"><img src="win95/disk.svg" alt="">SARMAT DTC — Создание картриджа<button id="help" aria-label="Справка">?</button></header>
 <nav>Открыть карту
         <a href="https://baikalprimestudio.com/map.html" target="_blank" rel="noopener">Сирия</a>
         <a href="https://baikalprimestudio.com/k/map.html" target="_blank" rel="noopener">Кавказ</a>
+        <a href="profiles.html" target="_blank" rel="noopener">Перенос настроек</a>
     </nav>
 <main>
     <section class="source">
@@ -27,25 +29,41 @@
     <section id="module" role="tabpanel">
         <fieldset id="export">
             <legend>Состав картриджа</legend>
-            <p>Линия фронта включена всегда.</p>
+            <p id="profile"></p>
             <div id="options"></div>
             <label id="spawn" hidden>База вылета <select id="base"></select></label>
+            <button id="customize">Параметры…</button>
             <button id="reset">По умолчанию</button>
         </fieldset>
         <fieldset class="summary">
             <legend>Сводка DTC</legend>
             <dl id="stats" aria-live="polite"></dl>
-            <p>Точки линий считаются отдельно.</p>
+            <p id="legend">Точки линий считаются отдельно.</p>
         </fieldset>
     </section>
+    <div id="secondary" hidden>
+        <label><input type="checkbox" id="wp"> ППМ для DTC for DCS</label>
+        <button id="extra" disabled>Скачать JSON</button>
+    </div>
     <p id="notice"></p>
     <div class="save">
-        <button class="primary" id="download" disabled><img src="win95/disk.svg" alt="">Скачать DTC</button>
+        <button class="primary" id="download" disabled><img src="win95/disk.svg" alt=""><span id="downloadLabel">Скачать DTC</span></button>
         <span id="filename"></span>
     </div>
+<dialog id="settings" aria-labelledby="heading">
+    <header class="title"><span id="heading"></span><button id="cancel" aria-label="Закрыть">×</button></header>
+    <form id="config">
+        <label id="toggle"><input id="advanced" type="checkbox"> Расширенный профиль</label>
+        <p id="info"></p>
+        <label>Раздел <select id="section"></select></label>
+        <div id="fields"></div>
+        <div class="actions"><button type="button" id="defaults">Сбросить поля</button><button type="submit" class="primary">Применить</button></div>
+    </form>
+</dialog>
 <details><summary>Как загрузить картридж в DCS?</summary>
+<p>Для DTC for DCS сохраните SARMAT.json в «Документы\DCS-DTC\Presets\<span id="folder"></span>». У F-15E тот же файл подходит для папки ModernF15E\Cartridges профиля DCS. В кабине выберите SARMAT, включите DRAW и выполните MC DTM → LOAD.</p>
 <p>Флажки запоминаются отдельно для каждого ЛА. «По умолчанию» сбрасывает настройки выбранного ЛА. Выбор базы действует до обновления данных или закрытия окна.</p>
 <p>Сохраните файл в <code>%USERPROFILE%\Saved Games\DCS\DTC</code> или в папку DTC вашей установки. Откройте менеджер DTC выбранного модуля, нажмите «Импорт» и выберите скачанный файл. Загрузите картридж перед вылетом.</p>
-<p>Высоты рассчитаны по открытой модели рельефа и могут отличаться от DCS. Bullseye из файла миссии и личные настройки базового картриджа недоступны. Чтобы получить новый снимок, откройте расширение заново или нажмите «Обновить».</p></details>
+<p>Высоты рассчитаны по открытой модели рельефа и могут отличаться от DCS. Bullseye из файла миссии недоступен. Для импорта CMDS и цветов из .dtc откройте «Перенос настроек». Чтобы получить новый снимок, откройте расширение заново или нажмите «Обновить».</p></details>
 <footer><a href="https://github.com/deissh/sarmat-dtc-generator">GitHub</a><a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md">Рельеф · Mapzen</a></footer>
 </main></html>

@@ -55,15 +55,15 @@ for (const engine of [chromium, firefox]) {
         await page.goto('https://extension.test/popup.html');
         assert(await page.isDisabled('#download'));
         const tabs = page.getByRole('tab');
-        assert.equal(await tabs.count(), 4);
+        assert.equal(await tabs.count(), 5);
         assert.equal(await tabs.locator('img').count(), 0);
         await tabs.first().press('ArrowLeft');
-        assert.equal(await page.getByRole('tab', { selected: true }).innerText(), 'AH-64D Apache');
+        assert.equal(await page.getByRole('tab', { selected: true }).innerText(), 'F-15E Strike Eagle');
         await tabs.last().press('ArrowRight');
         assert.equal(await page.getByRole('tabpanel').getAttribute('aria-labelledby'), 'tab-F-16C_50');
         await tabs.first().press('End');
         await tabs.last().press('Home');
-        assert(await tabs.first().evaluate(tab => tab === document.activeElement));
+        assert(await tabs.first().evaluate((tab) => tab === document.activeElement));
         for (const side of ['blue', 'red']) {
             await page.evaluate(
                 (data) => {
@@ -145,6 +145,105 @@ for (const engine of [chromium, firefox]) {
 
         // Use the actual injected function against both map paths.
         const script = await page.evaluate(() => readMap.toString());
+        // Exercise the extended profiles from the shipped popup.
+        await page.evaluate(
+            (data) => {
+                window.fixture = data;
+                return refresh();
+            },
+            { status, groups, side: 'blue' },
+        );
+        for (const [type, app] of Object.entries({
+            'F-16C_50': 'F16C',
+            'FA-18C_hornet': 'FA18C',
+            'F-14BU': 'F14BU',
+            'AH-64D_BLK_II': 'AH64D',
+            'F-15ESE': 'F15E',
+        })) {
+            await page.click('[role=tab][value="' + type + '"]');
+            await page.click('#reset');
+            await page.click('#customize');
+            if (app !== 'F15E') await page.check('#advanced');
+            if (app === 'F16C') {
+                await page.fill('[name=POINTS]', '6');
+                await page.selectOption('#section', 'Программы CMDS');
+                await page.check('[name=cmds]');
+                await page.check('[name=colors]');
+            }
+            if (app === 'FA18C') {
+                await page.selectOption('#section', 'Линии SA');
+                await page.selectOption('[name=FLOT_1]', 'FRONT_WEST');
+            }
+            if (app === 'F15E') {
+                await page.selectOption('#section', 'Карта SIT');
+                await page.selectOption('[name=SECTOR_SOURCE]', 'ALL_SECTORS');
+            }
+            await page.click('#config [type=submit]');
+            await page.waitForSelector('#download:enabled');
+            assert(await page.evaluate(() => document.body.offsetHeight <= 600));
+            if (app === 'F15E') {
+                const [d] = await Promise.all([page.waitForEvent('download'), page.click('#download')]);
+                const json = JSON.parse(readFileSync(await d.path()));
+                assert.equal(d.suggestedFilename(), 'SARMAT.json');
+                assert.equal(json.Aircraft, app);
+                assert(json.drawings.some((item) => item.name === 'SARMAT sectors.geojson'));
+            } else {
+                const data = await downloadData();
+                if (app === 'AH64D') assert(data.NAV.Mission_2.Points.WPTHZ);
+                if (app === 'F16C') {
+                    assert.equal(data.MPD.GEO_LINES.length, 6);
+                    assert.equal(Object.keys(data.COLR).length, 65);
+                    assert(data.MPD.CMDS.CMDSProgramSettings.MAN1.Chaff);
+                }
+                if (app === 'FA18C') assert(data.SA.FAOR_FLOT.FLOT[0].points.length <= 7);
+                if (app === 'F14BU') assert.equal(data.NAV[0].lines.length, 2);
+                await page.check('#wp');
+                const [d] = await Promise.all([page.waitForEvent('download'), page.click('#extra')]);
+                const json = JSON.parse(readFileSync(await d.path()));
+                assert.equal(json.Aircraft, app);
+                assert.deepEqual(json.Upload, { Waypoints: true });
+            }
+        }
+        await page.goto('https://extension.test/profiles.html');
+        const baseDtc = {
+            type: 'F-16C_50',
+            data: {
+                MPD: {
+                    CMDS: { CMDSProgramSettings: { MAN1: { Chaff: { SalvoQuantity: 8 } } } },
+                    GEO_LINES: [{ note: 'secret-point' }],
+                },
+                COLR: { MFDFCR_SOIBox: 5 },
+            },
+        };
+        await page.setInputFiles('#source', {
+            name: 'pilot.dtc',
+            mimeType: 'application/octet-stream',
+            buffer: Buffer.from(JSON.stringify(baseDtc)),
+        });
+        await page.click('#apply', { timeout: 3000 });
+        assert(!(await page.evaluate(() => localStorage.export.includes('secret-point'))));
+        const legacy =
+            '-- keep\nreturn { MAP_CODE="private-code", BASE_DTC={ok=true}, LANDING_REFRESH=true, OPTIONS={["F-16C_50"]={POINTS=5, strange="test", CMDS={MAN1={chaffBQ=9}}}}}';
+        await page.setInputFiles('#source', {
+            name: 'config.user.lua',
+            mimeType: 'text/plain',
+            buffer: Buffer.from(legacy),
+        });
+        await page.click('#apply', { timeout: 3000 });
+        assert(await page.isChecked('#landing'));
+        assert(!(await page.evaluate(() => localStorage.export.includes('private-code'))));
+        const [copy] = await Promise.all([page.waitForEvent('download'), page.click('#legacy')]);
+        const text = readFileSync(await copy.path(), 'utf8');
+        for (const key of ['-- keep', 'BASE_DTC={ok=true}', 'strange="test"', 'MAP_CODE="private-code"'])
+            assert(text.includes(key));
+        assert.equal(text.split('["F-16C_50"]').length, 2);
+        const restored = await page.evaluate((text) => readLua(writeLua(text, preferences())), text);
+        assert.equal(restored['F-16C_50'].settings.POINTS, 5);
+        assert.equal(restored['F-16C_50'].settings['CMDS.MAN1.chaffBQ'], 9);
+        assert.equal(restored['F-16C_50'].settings['CMDS.MAN1.chaffSQ'], 8);
+        assert.equal(restored['F-16C_50'].settings['COLR.MFDFCR_SOIBox'], '5');
+        assert.equal(restored['F-15ESE'].settings.SECTOR_SOURCE, 'ALL_SECTORS');
+
         for (const [prefix, theatre] of [
             ['', 'Syria'],
             ['/k', 'Caucasus'],

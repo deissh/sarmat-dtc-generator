@@ -1,30 +1,13 @@
+import { places } from './routes.ts';
 import { type Preset, type Options } from './common.ts';
 import { type Point, distance, ranked, simplify, xy } from '../geometry.ts';
 import { type Situation, definitions, majority, upper } from '../map.ts';
-import catalog from '../catalog.json' with { type: 'json' };
+import { cluster, symbols, targetIds } from './apache-symbols.ts';
+import { missions, settings } from './apache-missions.ts';
 
 type SymbolPoint = Point & { friendly: boolean; id: number; note: string; text?: string };
 type Target = Point & { ad: string; count: number; note: string };
-const symbols: Record<string, number[]> = {
-    armor: [14, 34],
-    mech: [29, 43],
-    arty: [23, 39],
-    inf: [22, 41],
-    generic: [24, 46],
-};
-const targetIds: Record<string, number> = catalog.apacheIds;
 const pad = (n: number) => String(n).padStart(2, '0');
-
-// The highest priority point remains the centre of its cluster.
-function cluster<T extends Point>(list: T[], key: (p: T) => string | boolean) {
-    const sets: T[][] = [];
-    for (const p of list) {
-        const group = sets.find(([first]) => key(p) === key(first) && distance(p, first) < 2000);
-        if (group) group.push(p);
-        else sets.push([p]);
-    }
-    return sets;
-}
 const sum = (items: { count: number }[]) => items.reduce((n, g) => n + g.count, 0);
 
 function apache(s: Situation, options: Options, spawn?: Point) {
@@ -148,13 +131,18 @@ function apache(s: Situation, options: Options, spawn?: Point) {
 }
 
 export const ah64: Preset = {
+    waypointSource: (map, c) => places(map, c, 'WP').slice(0, +c.WP_LIMIT),
+    app: 'AH64D',
+    settings,
+    description: 'Две миссии · запад и восток',
+    omit: [],
     name: 'AH-64D',
     model: 'Apache',
     base: true,
     options: {
-        objectives: { label: 'Базы FARP и FOB' },
+        objectives: { label: 'Места посадки и снабжение' },
         threats: { label: 'Цели ПВО (TGT)', needsGroups: true },
         units: { label: 'Наземные группы', needsGroups: true },
     },
-    build: apache,
+    build: (s, o, spawn) => (o.advanced ? missions(s, o, spawn) : apache(s, o, spawn)),
 };

@@ -18,6 +18,8 @@ for (const name of ['disk.svg', 'ui.css']) {
     files['win95/' + name] = await readFile('site/win95/' + name);
 }
 files['dtc.js'] = outputFiles[0].contents;
+files['config-parser.js'] = await readFile('node_modules/luaparse/luaparse.js');
+files['LICENSE-config-parser.txt'] = await readFile('node_modules/luaparse/LICENSE');
 files['proj4.js'] = await readFile('node_modules/proj4/dist/proj4.js');
 files['LICENSE-proj4.md'] = await readFile('node_modules/proj4/LICENSE.md');
 files['terrain.gz'] = [await readFile('assets/terrain.gz'), { level: 0 }];

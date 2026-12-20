@@ -65,3 +65,71 @@ export function simplify(line: Point[], limit: number) {
     }
     return indices.map((i) => line[i]);
 }
+
+// Clip to a longitude band (DCS east axis). Never bridge disjoint runs.
+export function band(front: Point[], part: number, count: number) {
+    const east = front.map((p) => p.z);
+    const min = Math.min(...east),
+        span = Math.max(...east) - min;
+    const lo = min + (span * part) / count,
+        hi = min + (span * (part + 1)) / count;
+    if (!span) return part ? [] : front;
+    let best: Point[] = [],
+        run: Point[] = [],
+        longest = 0,
+        length = 0;
+    for (let i = 1; i < front.length; i++) {
+        const a = front[i - 1],
+            b = front[i],
+            dz = b.z - a.z;
+        if (Math.max(a.z, b.z) < lo || Math.min(a.z, b.z) > hi) continue;
+        const clip = (p: Point) => {
+            if (p.z >= lo && p.z <= hi) return p;
+            const z = p.z < lo ? lo : hi;
+            return { x: a.x + ((b.x - a.x) * (z - a.z)) / dz, z };
+        };
+        const start = clip(a),
+            end = clip(b);
+        if (equal(start, end)) continue;
+        if (!run.length || !equal(run[run.length - 1], start)) {
+            run = [start];
+            length = 0;
+        }
+        run.push(end);
+        length += distance(start, end);
+        if (length > longest) {
+            best = run;
+            longest = length;
+        }
+    }
+    return best;
+}
+
+export function chain(front: Point[], lines: number, points: number) {
+    const path = simplify(front, 1 + lines * (points - 1));
+    const parts: Point[][] = [];
+    for (let i = 0; i < path.length - 1; i += points - 1) parts.push(path.slice(i, i + points));
+    return parts;
+}
+
+export function crosses(front: Point[], ring: Point[]) {
+    const turn = (a: Point, b: Point, c: Point) => (b.x - a.x) * (c.z - a.z) - (b.z - a.z) * (c.x - a.x);
+    return front.some(
+        (a, i) =>
+            inside(a, ring) ||
+            (i > 0 &&
+                ring.some((c, j) => {
+                    const b = front[i - 1],
+                        d = ring[(j + 1) % ring.length];
+                    return (
+                        (['x', 'z'] as const).every(
+                            (k) =>
+                                Math.max(a[k], b[k]) >= Math.min(c[k], d[k]) &&
+                                Math.min(a[k], b[k]) <= Math.max(c[k], d[k]),
+                        ) &&
+                        turn(a, b, c) * turn(a, b, d) <= 0 &&
+                        turn(c, d, a) * turn(c, d, b) <= 0
+                    );
+                })),
+    );
+}

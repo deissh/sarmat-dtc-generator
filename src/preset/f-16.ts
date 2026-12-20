@@ -1,3 +1,7 @@
+import { selection, defence, bases, flag, num, type Values } from './settings.ts';
+import { places, enemyRings } from './routes.ts';
+import { avionics, viperCmds, colors } from './avionics.ts';
+import type { Options } from './common.ts';
 import { type Preset, sectors, threats } from './common.ts';
 import { type Point, xy, equal, close, ranked, simplify, distance } from '../geometry.ts';
 import { type Sector, type Situation, rings, upper } from '../map.ts';
@@ -34,13 +38,60 @@ function sectorPath(red?: Sector, blue?: Sector) {
     return [...layer(red ? close(red.ring) : [], 2), ...layer(blue ? close(blue.ring) : [], 4)];
 }
 
-function viper(s: Situation) {
+function classicDest(s: Situation) {
+    const destinations = new Map<Point, { text: string; note: string }>();
+    function add(p: Point, text: string, note: string) {
+        if (destinations.size < 19 && !destinations.has(p)) destinations.set(p, { text, note: upper(note) });
+    }
+    if (s.awacs) add(s.awacs, 'AWC', 'OWN AWACS ' + s.awacs.name);
+    if (s.tanker) add(s.tanker, 'TNK', 'TANKER PATROL ' + s.tanker.name);
+    const objects = ranked(s.objectives, s.depth);
+    for (const o of objects) if (!o.friendly && o.main) add(o, o.code, 'ENEMY MAIN AF ' + o.name);
+    for (const o of objects) if (!o.friendly && s.depth(o) <= 70000) add(o, o.code, 'ENEMY ' + o.label);
+    for (const o of objects) {
+        if (o.friendly && s.groups.some((g) => !g.friendly && distance(g, o) <= 10000))
+            add(o, o.code, 'OWN ' + o.label);
+    }
+    return [...destinations].map(([p, label], i) => ({
+        ...xy(p),
+        ...label,
+        alt: s.height(p),
+        id: 'DEST' + (82 + i),
+        number: i + 1,
+    }));
+}
+function selectedDest(s: Situation, c: Values, options: Options) {
+    if (options.objectives === false) return [];
+    let list = places(s, c, 'DEST');
+    const limit = +c.DEST_LIMIT;
+    if (c.DEST_BALANCE && c.DEST_SIDE === 'ALL') {
+        const enemy = list.filter((p) => !p.friendly),
+            own = list.filter((p) => p.friendly);
+        const n = Math.min(own.length, limit - Math.min(enemy.length, Math.ceil(limit / 2)));
+        const selected = new Set([...own.slice(0, n), ...enemy.slice(0, limit - n)]);
+        list = list.filter((p) => selected.has(p));
+    }
+    return list
+        .slice(0, limit)
+        .map((p, i) => ({
+            ...xy(p),
+            alt: s.height(p),
+            number: i + 1,
+            id: 'DEST' + (81 + i),
+            text: 'D' + (81 + i),
+            note: ((p.friendly ? s.side === 'blue' : s.side === 'red') ? 'BLU: ' : 'RED: ') + p.name,
+        }));
+}
+function viper(s: Situation, options: Options) {
+    const c = options.settings!,
+        advanced = options.advanced;
+
     const { roe, elint } = editor[s.side];
-    let sectors = sectorPath(s.red, s.blue);
-    let tanker = s.tanker ? close(s.tanker.corners) : [];
+    let sectors = advanced ? [] : sectorPath(s.red, s.blue);
+    let tanker = !advanced && s.tanker ? close(s.tanker.corners) : [];
     if (tanker.length + sectors.length > 23) tanker = [];
     if (sectors.length > 23) sectors = [];
-    const front = simplify(s.front, 25 - tanker.length - sectors.length);
+    const front = simplify(s.front, advanced ? +c.POINTS : 25 - tanker.length - sectors.length);
     const geo = (p: Point, mask: number, note: string) => ({
         ...xy(p),
         alt: s.height(p),
@@ -66,27 +117,8 @@ function viper(s: Situation) {
         ...tanker.map((p) => geo(p, 8, 'TANKER PATROL')),
     ].map((p, i) => ({ ...p, id: 'GEO_LINES' + (31 + i), number: i + 1 }));
 
-    const destinations = new Map<Point, { text: string; note: string }>();
-    function add(p: Point, text: string, note: string) {
-        if (destinations.size < 19 && !destinations.has(p)) destinations.set(p, { text, note: upper(note) });
-    }
-    if (s.awacs) add(s.awacs, 'AWC', 'OWN AWACS ' + s.awacs.name);
-    if (s.tanker) add(s.tanker, 'TNK', 'TANKER PATROL ' + s.tanker.name);
-    const objects = ranked(s.objectives, s.depth);
-    for (const o of objects) if (!o.friendly && o.main) add(o, o.code, 'ENEMY MAIN AF ' + o.name);
-    for (const o of objects) if (!o.friendly && s.depth(o) <= 70000) add(o, o.code, 'ENEMY ' + o.label);
-    for (const o of objects) {
-        if (o.friendly && s.groups.some((g) => !g.friendly && distance(g, o) <= 10000))
-            add(o, o.code, 'OWN ' + o.label);
-    }
-    const dest = [...destinations].map(([p, label], i) => ({
-        ...xy(p),
-        ...label,
-        alt: s.height(p),
-        id: 'DEST' + (82 + i),
-        number: i + 1,
-    }));
-    const { list, threats, ownThreats } = rings(s, 15, 5);
+    const dest = advanced ? selectedDest(s, c, options) : classicDest(s);
+    const { list, threats, ownThreats } = advanced ? enemyRings(s, c) : rings(s, 15, 5);
     const ids: Record<string, number> = catalog.viperIds;
     const points = list.map((t, i) => ({
         ...xy(t),
@@ -105,6 +137,7 @@ function viper(s: Situation) {
         mirror_GEO_LINES: false,
         GEO_LINES: lines,
         ROE: roe,
+        ...(c.cmds && { CMDS: viperCmds(c) }),
         ...(dest.length && { mirror_DEST: false, DEST: dest }),
         mirror_THREAT_PTS: false,
         THREAT_PTS: points,
@@ -116,7 +149,8 @@ function viper(s: Situation) {
         HSDHAD_GeographicLine4: 3,
     };
     return {
-        data: { MPD, COLR, ELINT: elint },
+        data: { MPD, COLR: c.colors ? colors(c) : COLR, ELINT: elint },
+        route: dest.map((p) => ({ x: p.x, z: p.y, name: p.note.replace(/^[A-Z]+:\s*/, '') })),
         summary: {
             points: dest.length + points.length,
             lines: (['L1', 'L2', 'L3', 'L4'] as const).filter((key) => lines.some((p) => p[key])).length,
@@ -142,6 +176,18 @@ function viper(s: Situation) {
 }
 
 export const f16: Preset = {
+    app: 'F16C',
+    settings: {
+        'GEO и DEST': {
+            POINTS: num('Фронт · GEO 31–41', 11, 2, 11),
+            ...selection('DEST', bases, 'ALL', 19, 19),
+            DEST_BALANCE: flag('Баланс сторон', true),
+        },
+        ПВО: defence(15),
+        ...avionics(true),
+    },
+    description: 'GEO 31–41 · DEST 81–99',
+    omit: ['sectors', 'awacs', 'tanker'],
     name: 'F-16C',
     model: 'Viper',
     options: {

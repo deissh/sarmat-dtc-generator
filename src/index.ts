@@ -1,3 +1,7 @@
+import { f15 } from './preset/f-15.ts';
+import { normalize } from './preset/settings.ts';
+import { waypoint } from './preset/routes.ts';
+export { normalize };
 import { type Point } from './geometry.ts';
 import { type Coordinates, type Snapshot, situation } from './map.ts';
 import { selectLayers, type Options } from './preset/common.ts';
@@ -6,7 +10,13 @@ import { f18 } from './preset/f-18.ts';
 import { f14 } from './preset/f-14.ts';
 import { ah64 } from './preset/ah-64.ts';
 
-export const presets = { 'F-16C_50': f16, 'FA-18C_hornet': f18, 'F-14BU': f14, 'AH-64D_BLK_II': ah64 };
+export const presets = {
+    'F-16C_50': f16,
+    'FA-18C_hornet': f18,
+    'F-14BU': f14,
+    'AH-64D_BLK_II': ah64,
+    'F-15ESE': f15,
+};
 
 export function build(
     snapshot: Snapshot,
@@ -16,11 +26,35 @@ export function build(
     options: Options = {},
 ) {
     if (!Object.hasOwn(presets, type)) throw Error('Unsupported aircraft');
-    const s = selectLayers(situation(snapshot, coords), options);
-    const { data, stats, summary } = presets[type].build(s, options, spawn);
+    const preset = presets[type];
+    const map = situation(snapshot, coords);
+    const settings = normalize(preset.settings, options.settings);
+    const s = selectLayers(map, options);
+    const { data, stats, summary, route } = preset.build(s, { ...options, settings }, spawn);
+    const modern = preset.json;
+    let extra;
+    if (options.waypoints && !modern) {
+        const points = preset.waypointSource?.(map, settings) ?? route ?? [];
+        const Waypoints = points.map((p, i) => waypoint(map, p, i + (preset.firstWaypoint ?? 1)));
+        if (Waypoints.length)
+            extra = {
+                file: 'SARMAT.json',
+                count: Waypoints.length,
+                json: JSON.stringify(
+                    {
+                        Aircraft: preset.app,
+                        Version: 2,
+                        Upload: { Waypoints: true },
+                        Waypoints: { Waypoints },
+                    },
+                    null,
+                    2,
+                ),
+            };
+    }
     const content = { type, name: 'SARMAT', terrain: s.terrain, ...data };
     const json = JSON.stringify(
-        { data: content, name: '', type },
+        modern ? data : { data: content, name: '', type },
         (_, v) => {
             if (typeof v !== 'number') return v;
             if (!Number.isFinite(v)) throw Error('Invalid DTC number');
@@ -28,5 +62,5 @@ export function build(
         },
         2,
     );
-    return { file: 'SARMAT_' + type + '.dtc', json, stats, summary };
+    return { extra, file: modern ? 'SARMAT.json' : 'SARMAT_' + type + '.dtc', json, stats, summary };
 }

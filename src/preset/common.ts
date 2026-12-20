@@ -1,15 +1,27 @@
+import type { Values, Sections } from './settings.ts';
 import type { Point } from '../geometry.ts';
 import type { Situation } from '../map.ts';
 
 type Layer =
     'objectives' | 'threats' | 'sectors' | 'tanker' | 'awacs' | 'friendlyGPS' | 'friendlyPoints' | 'units';
-export type Options = Partial<Record<Layer, boolean>>;
+export type Options = Partial<Record<Layer, boolean>> & {
+    advanced?: boolean;
+    waypoints?: boolean;
+    settings?: Values;
+};
 type Toggle = { label: string; needsGroups?: boolean; requires?: Layer };
 
 export interface Preset {
     name: string;
     model: string;
     options: Partial<Record<Layer, Toggle>>;
+    app: string;
+    json?: boolean;
+    firstWaypoint?: number;
+    waypointSource?: (s: Situation, settings: Values) => (Point & { name: string })[];
+    settings: Sections;
+    description?: string;
+    omit?: Layer[];
     base?: boolean;
     build: (
         s: Situation,
@@ -17,6 +29,7 @@ export interface Preset {
         spawn?: Point,
     ) => {
         data: object;
+        route?: (Point & { name: string })[];
         // Standalone points exclude line vertices, which may be shared between lines.
         summary: { points: number; lines: number; details: Record<string, number> };
         stats: Record<string, number>;
