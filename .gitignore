@@ -1,5 +1,4 @@
-# The repository root is the DCS "Saved Games\DCS.openbeta" folder.
-# Everything is ignored except the SarmatDTC files (allowlist).
+# Only project files belong in Git, even in an existing Saved Games checkout.
 /*
 !/.gitignore
 !/.gitattributes
@@ -7,19 +6,13 @@
 !/CLAUDE.md
 !/README.md
 !/.github/
-
-!/Scripts/
-/Scripts/*
-!/Scripts/SarmatDTC/
-!/Scripts/Hooks/
-/Scripts/Hooks/*
-!/Scripts/Hooks/SarmatDTC-hook.lua
-
-# runtime download cache
-/Scripts/SarmatDTC/cache/
-# the user's own settings (config.lua holds the shipped defaults)
-/Scripts/SarmatDTC/config.user.lua
-
-/.github/pages/__pycache__/
-/.github/pages/node_modules/
-/.github/pages/tiles/
+!/assets/
+!/extension/
+!/src/
+!/tests/
+!/site/
+!/package.json
+!/package-lock.json
+!/tsconfig.json
+!/build.mjs
+node_modules/

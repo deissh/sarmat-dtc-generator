@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['.github/pages/site/**', '.github/workflows/pages.yml']
+    paths: ['site/**', '.github/workflows/pages.yml']
 
 permissions:
   contents: read
@@ -22,10 +22,10 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v7
-      - run: unzip -t .github/pages/site/SarmatDTC.zip
+      - run: unzip -t site/SarmatDTC.zip
       - uses: actions/upload-pages-artifact@v5
         with:
-          path: .github/pages/site
+          path: site
           retention-days: 1
       - uses: actions/deploy-pages@v5
         id: deployment
