@@ -3,9 +3,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['.github/pages/**', '.github/workflows/pages.yml', 'Scripts/SarmatDTC/**']
-  schedule:
-    - cron: '17 */3 * * *'
+    paths: ['.github/pages/site/**', '.github/workflows/pages.yml']
 
 permissions:
   contents: read
@@ -19,28 +17,15 @@ concurrency:
 jobs:
   publish:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/setup-python@v7
-        with:
-          python-version: '3.12'
-          cache: pip
-          cache-dependency-path: .github/pages/requirements.txt
-      - run: python -m pip install -r .github/pages/requirements.txt
-      - run: python -m unittest discover .github/pages
-      - uses: actions/cache@v6
-        with:
-          path: tiles
-          key: terrain-v1-${{ hashFiles('.github/pages/build.py') }}
-          restore-keys: terrain-v1-
-      - run: python .github/pages/build.py
+      - run: unzip -t .github/pages/site/SarmatDTC.zip
       - uses: actions/upload-pages-artifact@v5
         with:
-          path: public
+          path: .github/pages/site
           retention-days: 1
       - uses: actions/deploy-pages@v5
         id: deployment

@@ -21,3 +21,5 @@
 /Scripts/SarmatDTC/config.user.lua
 
 /.github/pages/__pycache__/
+/.github/pages/node_modules/
+/.github/pages/tiles/

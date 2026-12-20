@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SARMAT · Генератор DTC для DCS World</title>
+<link rel="stylesheet" href="./style.css">
+<script defer src="./wasmoon.js"></script>
+<script defer src="./proj4.js"></script>
+<script defer src="./generator.js"></script>
+<script defer src="./app.js"></script>
+<header><div class="wrap"><b><svg viewBox="0 0 40 32" width="38" aria-hidden="true"><path fill="currentColor" d="M0 3h16l4 7 4-7h16L20 31 9 16h8l3 4 8-11h-2l-6 8-6-8H4z"/></svg>SARMAT</b><span>DCS WORLD</span><a href="https://baikalprimestudio.com/map.html" target="_blank" rel="noopener">Сирия</a><a href="https://baikalprimestudio.com/k/map.html" target="_blank" rel="noopener">Кавказ</a></div></header>
+<main class="wrap">
+<div class="intro"><h1>Генератор DTC</h1><button id="refresh">↻ &nbsp;Обновить</button></div>
+<p id="status" role="status">Загрузка данных карты…</p>
+<section>
+<div class="controls">
+<div id="map">Откройте карту SARMAT</div>
+<label for="plane">Тип ЛА</label>
+<select id="plane">
+<option value="F-16C_50">F-16C Viper</option>
+<option value="FA-18C_hornet">F/A-18C Hornet</option>
+<option value="F-14BU">F-14B(U) Tomcat</option>
+<option value="AH-64D_BLK_II">AH-64D Apache</option>
+</select>
+<div id="spawn" hidden><label for="base">База вылета</label><select id="base"></select></div>
+<button id="download" disabled><svg viewBox="0 0 24 24" width="20" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v13m-6-6 6 6 6-6M3 15v6h18v-6"/></svg>Скачать DTC</button>
+<div id="filename"></div>
+</div>
+<div class="preview">
+<div class="drawing">
+<div class="caption"><strong id="model">F-16C</strong><span id="code">BLUE</span></div>
+<svg viewBox="-200 -145 400 290" aria-hidden="true" class="diagram">
+<g stroke="#385057" fill="none" stroke-width=".8">
+<circle r="115" stroke-dasharray="2 5"/><circle r="95"/>
+<path d="M-190 0H190M0-140V140" stroke-dasharray="14 4 2 4"/>
+<path d="M-120-98v-14h14m212 0h14v14M-120 98v14h14m212 0h14V98"/>
+</g>
+<g transform="rotate(36)" stroke="#acf2dc" stroke-linejoin="round" stroke-width="1.25" fill="#214547">
+<defs>
+<g id="viper"><path d="M0-129Q9-112 10-70L17-47 20-36 79 10V27L19 23 16 54 41 79V98L12 88 10 96H0"/>
+<path d="M10-70L11-31 15 23 12 87M19 23L20-36M21 13L79 19M29-28V13M41-19V15M52-10V16M16 54L12 88M0 83H11M0 76H11M0-101Q8-95 6-70L0-54M0-34H11M0-19H11M0 7L4 64 0 101" fill="none"/>
+<path d="M79 0v32m-3-31v28M34-37v22m13-11V0m13-17V8" stroke-width="2.5"/></g>
+<g id="hornet"><path d="M0-130Q8-122 10-79L15-64 29-11 84 14V35L24 32 21 57 45 80 43 99 16 87 15 94H0"/>
+<path d="M10-79L8-14 14 24 14 83M22-36L24 32M13-30L19-7 18 46M26 21L84 26M35-7V21M50-1V22M0-96Q9-85 6-64L0-46M0 80H16M0 31L2 85M13 31L24 86 18 74Z" fill="none"/>
+<path d="M84 6v35M44-10v23m19-13v20" stroke-width="3"/></g>
+<g id="tomcat"><path d="M0-127Q10-117 12-65L22-44 42-33 45-25 132 12 135 29 108 30 34 16 28 48 57 79 53 96 24 86 22 98H9L6 81H0"/>
+<path fill="none" d="M12-65L9-10 10 35 6 81M34 16L38-22 17-17 24 86M43-26L34 16M35 8L133 22M65-16L58 11M88-6L83 14M0-102Q8-91 6-64L0-44M0 54H8M9 85H23M25 33L31 79 24 68Z"/></g>
+<g id="apache"><path d="M0-97Q9-94 10-63L17-50 15-18H49V-4L14 1 18 21 11 39 4 102 29 108V116L4 114 2 130H0"/>
+<path fill="none" d="M0-83L7-77 9-42 0-31M0-57H8M11-49L8 33 0 40M14 1L11 39M0 82H5"/>
+<path stroke-width="5" d="M25-23V1M42-23V1M14-6V20"/>
+<path d="M0 0L-3-117H3L4 0 120-3V3L0 4Z"/></g>
+</defs>
+<use id="half" href="#viper"/><use id="mirror" href="#viper" transform="scale(-1 1)"/>
+<g id="rotor" hidden><path d="M-3 0L-4 120H2L4 0Z"/><circle r="6"/></g>
+</g></svg></div>
+<div id="stats"></div>
+</div></section>
+<p id="notice"></p>
+<details><summary>Как загрузить картридж в DCS?</summary>
+<p>Сохраните файл в <code>%USERPROFILE%\Saved Games\DCS\DTC</code> или в папку DTC вашей установки. Откройте менеджер DTC выбранного модуля, нажмите «Импорт» и выберите скачанный файл. Загрузите картридж перед вылетом.</p>
+<p>Высоты рассчитаны по открытой модели рельефа и могут отличаться от DCS. Bullseye из файла миссии и личные настройки базового картриджа недоступны. Чтобы получить новый снимок, откройте расширение заново или нажмите «Обновить».</p></details>
+<footer><a href="https://github.com/deissh/sarmat-dtc-generator">GitHub</a><a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md">Рельеф · Mapzen</a></footer>
+</main></html>
